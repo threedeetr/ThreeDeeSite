@@ -1,0 +1,29 @@
+// No caching of admin data or API responses. Only public offline fallback.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+  const url=new URL(event.request.url);
+  if(event.request.mode==='navigate'&&url.origin===self.location.origin&&['/admin','/admin/','/admin.html'].includes(url.pathname)){
+    event.respondWith(fetch(event.request).catch(()=>new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThreeDee Admin</title><body style="background:#10100f;color:white;font:18px system-ui;padding:32px"><h1>ThreeDee Admin</h1><p>İnternet bağlantısı yok. Bağlantını kontrol edip yeniden dene.</p><a style="color:#d8ff35" href="/admin">Yeniden dene</a></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})));
+  }
+});
+self.addEventListener('push',event=>{
+  let d={};try{d=event.data?.json()||{};}catch{}
+  const thread=/^[a-f0-9-]{36}$/.test(d.thread||'')?d.thread:null;
+  const tag=d.test?'td-test':thread?'td-message-'+thread:'td-message';
+  event.waitUntil(self.registration.showNotification(d.test?'ThreeDee Admin':'ThreeDee • Yeni mesaj',{
+    body:d.test?'Test bildirimi — bildirim sistemin bağlı.':'Bir müşteri sana mesaj gönderdi. Sohbeti açmak için dokun.',
+    icon:'/images/admin-192.png',badge:'/images/admin-badge.png',tag,renotify:true,data:{thread,test:!!d.test}
+  }));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  const thread=event.notification.data?.thread;
+  const target=new URL('/admin',self.location.origin);
+  if(/^[a-f0-9-]{36}$/.test(thread||''))target.searchParams.set('thread',thread);
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of windows){const url=new URL(client.url);if(url.origin===target.origin&&['/admin','/admin/','/admin.html'].includes(url.pathname)){try{const navigated=await client.navigate(target.href);if(navigated){await navigated.focus();return;}}catch{}}}
+    await self.clients.openWindow(target.href);
+  })());
+});

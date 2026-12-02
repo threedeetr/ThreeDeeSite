@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "ThreeDee Admin",
+  "short_name": "ThreeDee Admin",
+  "description": "ThreeDee mağaza yönetimi ve müşteri mesajları",
+  "lang": "tr",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#10100f",
+  "theme_color": "#10100f",
+  "icons": [
+    {"src":"/images/admin-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/images/admin-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/images/admin-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
