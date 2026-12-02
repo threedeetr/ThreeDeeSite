@@ -1,6 +1,7 @@
 import {node,readAttachment} from './support-common.js';
 import {closeModal} from './modal.js';
 let ratings={};let visitor;try{visitor=localStorage.getItem('td-visitor-v7');if(!/^[-a-f0-9]{36}$/.test(visitor||'')){visitor=crypto.randomUUID();localStorage.setItem('td-visitor-v7',visitor);}}catch{visitor=crypto.randomUUID();}
+export {visitor};
 export async function request(path,method='GET',data){const r=await fetch('/api/community/'+path,{method,cache:'no-store',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});const d=await r.json();if(!r.ok){const e=Error(d.error||'İşlem başarısız.');e.status=r.status;throw e;}return d;}
 export function track(event,productId){if(document.hidden)return;fetch('/api/community/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor,event,productId}),keepalive:true}).catch(()=>{});}
 export async function loadRatings(){ratings=await request('ratings');}
