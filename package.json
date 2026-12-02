@@ -1,1 +1,13 @@
-{"name":"threedee-card-store","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node server.mjs","check":"node --check server.mjs && node --check public/app.js && node --check public/admin.js"},"engines":{"node":">=22"}}
+{
+  "name": "threedee-card-store",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/admin.js && node --check support.mjs && node --check public/support-common.js && node --check public/support-client.js && node --check public/support-admin.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

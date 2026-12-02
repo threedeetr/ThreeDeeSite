@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHmac,timingSafeEqual,randomUUID,randomBytes} from 'node:crypto';
 import seed from './seed.mjs';
+import {createSupport} from './support.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const dir=path.resolve(process.env.DATA_DIR||path.join(root,'data')); const file=path.join(dir,'store.json');
 const pass=process.env.ADMIN_PASSWORD||''; const secret=process.env.SESSION_SECRET||randomBytes(32).toString('hex');
@@ -11,7 +12,7 @@ const adminEnabled=pass.length>=10 && (!process.env.RENDER || (process.env.SESSI
 const sb=(process.env.SUPABASE_URL||'').replace(/\/$/,''); const key=process.env.SUPABASE_SERVICE_ROLE_KEY||''; const remote=!!(sb&&key);
 if(!!sb!==!!key) throw Error('Supabase için iki ortam değişkeni de gerekli.');
 const endpoint=sb+'/rest/v1/threedee_store';
-const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
+const headers={apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json'};
 async function sbreq(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers,...opts.headers},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Supabase HTTP '+r.status);return r;}
 let db; if(remote){let rows=await (await sbreq(endpoint+'?id=eq.catalog&select=payload')).json(); db=rows[0]?.payload||structuredClone(seed);if(!rows.length) await save(db);} else {await mkdir(dir,{recursive:true});try{db=JSON.parse(await readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;db=structuredClone(seed);await save(db);}}
 async function save(next){if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'catalog',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=file+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,file);}}
@@ -28,11 +29,17 @@ function str(v,max=200){return String(v??'').trim().slice(0,max);}
 function link(v,shop=false){if(!v)return '';try{let u=new URL(v);if(u.protocol!=='https:'||u.username||u.password||(shop&&!(u.hostname==='shopier.com'||u.hostname.endsWith('.shopier.com'))))throw 0;return u.href;}catch{fail(shop?'Geçerli bir HTTPS Shopier bağlantısı gir.':'Geçerli HTTPS bağlantısı gir.');}}
 function product(v,old){let name=str(v.name,100);if(!name)fail('Ürün adı gerekli.');let price=v.price===''||v.price==null?null:Number(v.price);if(price!==null&&(!Number.isFinite(price)||price<=0||price>1e7))fail('Fiyat geçersiz.');let image=str(v.image,1_500_000);if(!/^\/images\/[a-z0-9-]+\.webp$/.test(image)&&!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image))fail('Ürün görseli gerekli.');let stock=['preview','available','soldout'].includes(v.stock)?v.stock:'preview';let shopUrl=link(v.shopUrl,true);if(stock==='available'&&(!shopUrl||price===null))fail('Satışta ürün için fiyat ve Shopier ürün linki gerekli.');return {id:old?.id||randomUUID(),name,category:str(v.category,50)||'Diğer',description:str(v.description,1500),color:str(v.color,80),price,stock,image,shopUrl,active:!!v.active,featured:!!v.featured};}
 const attempts=new Map();setInterval(()=>{for(const [k,v] of attempts)if(v.until<Date.now())attempts.delete(k);},60000).unref();
+const supportFile=path.join(dir,'support-v2.json');
+const support=await createSupport({json,body,fail,auth,secure,
+ load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
+ save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
+});
 const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 try{let u=new URL(req.url,'http://localhost'), p=u.pathname,m=req.method;
 if(p==='/health')return json(res,200,{ok:true});
 if(p.startsWith('/api/')){
 if(!['GET','HEAD'].includes(m)){if(req.headers['sec-fetch-site']==='cross-site')fail('İstek reddedildi.',403);if(req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.headers.host)fail('İstek reddedildi.',403);}if(!String(req.headers['content-type']||'').includes('application/json'))fail('JSON gerekli.',415);}
+if(await support(req,res,p,m))return;
 if(p==='/api/catalog'&&m==='GET')return json(res,200,{settings:db.settings,products:db.products.filter(x=>x.active)});
 if(p==='/api/login'&&m==='POST'){if(!adminEnabled)fail('Admin ortam değişkenleri ayarlanmamış.',503);const ip=req.socket.remoteAddress||'unknown';let a=attempts.get(ip)||{count:0,until:Date.now()+600000};if(a.until<Date.now())a={count:0,until:Date.now()+600000};if(a.count>=8)fail('Çok fazla giriş denemesi. 10 dakika sonra tekrar dene.',429);let b=await body(req);if(!safe(hmac(String(b.password||'')),hmac(pass))){a.count++;attempts.set(ip,a);fail('Şifre yanlış.',401);}attempts.delete(ip);let token=(Date.now()+8*3600000)+'.'+randomBytes(12).toString('hex');return json(res,200,{ok:true},{'Set-Cookie':cookie(req,token+'.'+hmac(token),28800)});}
 if(p==='/api/logout'&&m==='POST')return json(res,200,{ok:true},{'Set-Cookie':cookie(req,'',0)});

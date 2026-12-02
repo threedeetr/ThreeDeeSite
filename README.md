@@ -24,3 +24,12 @@ Node.js 22+ yüklü olmalı. Terminalde proje klasörüne gir. Linux/macOS örne
 
 ## Test durumu
 JavaScript sözdizimi ve yerel HTTP API testleri geçti: giriş/çıkış, yetkilendirme, ürün ekleme/düzenleme/silme, görsel kaydı, görünürlük, Shopier URL doğrulaması ve ayarlar. Bu ortamın tarayıcı erişim kısıtlaması nedeniyle etkileşimli tarayıcı testi tamamlanamadı. Canlı Render, Supabase ve gerçek Shopier ödemesi kullanıcı hesabı ve bağlantıları olmadan test edilmedi.
+
+## V2 güncellemesi — üyelik ve destek sohbeti
+- Var olan GitHub deposuna ZIP içindeki güncellenmiş dosyaların tamamını yükle (özellikle yeni `support.mjs`, `public/support-*.js`, `public/support.css` ve logo görselleri). Render'daki mevcut servis ve ortam değişkenlerini koru; yeniden deploy et.
+- Supabase'de mevcut `threedee_store` tablosu kullanılır. Ürünlerin `catalog` satırı değişmez; üyeler, oturumlar ve mesajlar `support-v2` adlı ayrı satırda otomatik oluşturulur. V1 SQL çalıştırılmışsa yeni SQL gerekmez. Tablo daha önce kurulmadıysa `supabase.sql` dosyasını çalıştır. Güncelleme öncesi yedek önerilir.
+- Yeni `sb_secret_...` anahtarı yalnızca `apikey` başlığında gönderilir; eski service_role JWT biçimi de desteklenir. Render değişken adını değiştirme.
+- Müşteri sağ alttaki Bize ulaş düğmesinden e-posta, ad ve en az 10 karakterli şifre ile hesap açar. Şifreler scrypt ve rastgele salt ile saklanır. E-posta doğrulama, şifre sıfırlama ve harici bildirimler bu sürümde yoktur. Hesaplar mağazanın kendi üyelik sistemidir; Supabase Auth kullanıcı listesine eklenmez.
+- Yönetici `/admin` > Mesajlar sekmesinden sohbetleri okur, yanıtlar ve okunmamış mesaj sayısını görür. Sohbetler yaklaşık 5 saniyede bir yenilenir; sayfa arka plandaysa yenileme durur. Müşteriler sadece kendi sohbetlerini görür. Gerçek zamanlı WebSocket veya push bildirimi kullanılmaz.
+- Kalıcı depolama için Supabase gereklidir (veya kalıcı disk). Tek sunucu örneği için tasarlanmış JSON kayıt mimarisi küçük ölçekli mağazaya uygundur. Yatay ölçekleme ve yüksek hacim için ilişkisel mesaj tablolarına geçiş önerilir. Yayına almadan önce kendi gizlilik/KVKK metnini, veri saklama ve silme süreçlerini düzenle.
+- V2 yerel HTTP testlerinde üyelik, giriş, iki hesabın izolasyonu, admin yetkilendirme, iki yönlü sohbet, okundu bilgisi, çıkış ve yeniden başlatma sonrası veri kalıcılığı doğrulandı. Tarayıcı testi ortamda ERR_BLOCKED_BY_ADMINISTRATOR nedeniyle tamamlanamadı. Canlı Supabase ve Render bağlantısı test edilmedi.
