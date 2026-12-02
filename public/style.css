@@ -7,3 +7,11 @@
 .nav .account-action.signed-in svg{fill:#d8ff3522}
 .nav .account-action svg{flex:none}
 @media(max-width:600px){.nav{gap:8px}.nav-actions{gap:6px}.nav .nav-action{padding:8px 10px;min-height:44px}.nav .account-action{width:44px;padding:0}.nav .account-action span{display:none}.nav>.brand{min-width:0}.nav>.brand #brand{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* V5 — compact storefront footer; reserve room for the fixed order button. */
+body > footer{padding:14px max(5vw,190px) 14px 5vw;gap:8px 16px;min-height:72px;justify-content:flex-start}
+body > footer .brand{font-size:21px;letter-spacing:-1px;gap:6px}
+body > footer .brand-logo{width:32px;height:32px;border-radius:6px}
+body > footer p{margin:0;line-height:1.4;overflow-wrap:anywhere}
+body > footer > div:has(> a[hidden]){display:none}
+@media(max-width:600px){body > footer{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:12px 166px 12px 5vw;min-height:88px;font-size:11px}body > footer .brand{font-size:19px;gap:5px;max-width:100%}body > footer .brand-logo{width:28px;height:28px}body > footer .brand span{overflow-wrap:anywhere;min-width:0}body > footer .brand i{margin-left:-5px}body > footer > div{gap:8px}}
