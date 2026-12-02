@@ -6,3 +6,11 @@
 .support-toggle b{position:absolute;top:-5px;right:-4px;min-width:19px;text-align:center}
 .support-panel{bottom:calc(90px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 106px - env(safe-area-inset-bottom,0px))}
 @media(max-width:600px){.support-toggle{right:14px;bottom:calc(34px + env(safe-area-inset-bottom,0px));padding:10px 12px;font-size:13px}.support-toggle svg{width:20px;height:20px}.support-panel{right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 104px - env(safe-area-inset-bottom,0px))}}
+
+/* V6 — support and account are real modal dialogs, not click-through overlays. */
+dialog.support-panel{inset:auto 20px calc(90px + env(safe-area-inset-bottom,0px)) auto;margin:0;padding:0;max-width:none;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 106px - env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+dialog.support-panel:not([open]){display:none!important}
+dialog.support-panel::backdrop{background:#0009;backdrop-filter:blur(3px)}
+.support-panel .support-head{position:sticky;top:0;z-index:2}
+.support-panel .support-auth,.support-panel .message-list{overscroll-behavior:contain}
+@media(max-width:600px){dialog.support-panel{right:14px;max-height:calc(100dvh - 104px - env(safe-area-inset-bottom,0px))}}

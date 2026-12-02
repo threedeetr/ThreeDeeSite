@@ -15,3 +15,9 @@ body > footer .brand-logo{width:32px;height:32px;border-radius:6px}
 body > footer p{margin:0;line-height:1.4;overflow-wrap:anywhere}
 body > footer > div:has(> a[hidden]){display:none}
 @media(max-width:600px){body > footer{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:12px 166px 12px 5vw;min-height:88px;font-size:11px}body > footer .brand{font-size:19px;gap:5px;max-width:100%}body > footer .brand-logo{width:28px;height:28px}body > footer .brand span{overflow-wrap:anywhere;min-width:0}body > footer .brand i{margin-left:-5px}body > footer > div{gap:8px}}
+
+/* V6 — modal isolation; keep the underlying document at its original position. */
+html.td-modal-open,html.td-modal-open body{overflow:hidden;overscroll-behavior:none;scroll-behavior:auto}
+html{scrollbar-gutter:stable}
+dialog[open]{overscroll-behavior:contain;touch-action:pan-y pinch-zoom;max-height:88dvh}
+#detail>.close,#editor>.close{position:sticky;top:0;right:auto;float:right;margin:0 0 -34px 8px}
