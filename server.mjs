@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {createHmac,timingSafeEqual,randomUUID,randomBytes} from 'node:crypto';
 import seed from './seed.mjs';
 import {createSupport} from './support.mjs';
+import {createPush} from './push.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const dir=path.resolve(process.env.DATA_DIR||path.join(root,'data')); const file=path.join(dir,'store.json');
 const pass=process.env.ADMIN_PASSWORD||''; const secret=process.env.SESSION_SECRET||randomBytes(32).toString('hex');
@@ -17,7 +18,7 @@ async function sbreq(url,opts={}){const r=await fetch(url,{...opts,headers:{...h
 let db; if(remote){let rows=await (await sbreq(endpoint+'?id=eq.catalog&select=payload')).json(); db=rows[0]?.payload||structuredClone(seed);if(!rows.length) await save(db);} else {await mkdir(dir,{recursive:true});try{db=JSON.parse(await readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;db=structuredClone(seed);await save(db);}}
 async function save(next){if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'catalog',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=file+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,file);}}
 let queue=Promise.resolve();function mutate(fn){const p=queue.then(async()=>{let next=structuredClone(db);const result=fn(next);await save(next);db=next;return result;});queue=p.catch(()=>{});return p;}
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.webmanifest':'application/manifest+json; charset=utf-8'};
 const hmac=s=>createHmac('sha256',secret).update(s).digest('hex');function safe(a,b){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);}
 function auth(req){const t=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('td_session='))?.slice(11)||'';const [exp,nonce,sig]=t.split('.');return adminEnabled&&Number(exp)>Date.now()&&!!nonce&&!!sig&&safe(hmac(exp+'.'+nonce),sig);}
 const secure=req=>process.env.RENDER||req.socket.encrypted||req.headers['x-forwarded-proto']==='https';
@@ -29,16 +30,22 @@ function str(v,max=200){return String(v??'').trim().slice(0,max);}
 function link(v,shop=false){if(!v)return '';try{let u=new URL(v);if(u.protocol!=='https:'||u.username||u.password||(shop&&!(u.hostname==='shopier.com'||u.hostname.endsWith('.shopier.com'))))throw 0;return u.href;}catch{fail(shop?'Geçerli bir HTTPS Shopier bağlantısı gir.':'Geçerli HTTPS bağlantısı gir.');}}
 function product(v,old){let name=str(v.name,100);if(!name)fail('Ürün adı gerekli.');let price=v.price===''||v.price==null?null:Number(v.price);if(price!==null&&(!Number.isFinite(price)||price<=0||price>1e7))fail('Fiyat geçersiz.');let image=str(v.image,1_500_000);if(!/^\/images\/[a-z0-9-]+\.webp$/.test(image)&&!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image))fail('Ürün görseli gerekli.');let stock=['preview','available','soldout'].includes(v.stock)?v.stock:'preview';let shopUrl=link(v.shopUrl,true);if(stock==='available'&&(!shopUrl||price===null))fail('Satışta ürün için fiyat ve Shopier ürün linki gerekli.');return {id:old?.id||randomUUID(),name,category:str(v.category,50)||'Diğer',description:str(v.description,1500),color:str(v.color,80),price,stock,image,shopUrl,active:!!v.active,featured:!!v.featured};}
 const attempts=new Map();setInterval(()=>{for(const [k,v] of attempts)if(v.until<Date.now())attempts.delete(k);},60000).unref();
+const pushFile=path.join(dir,'push-v3.json');
+const push=await createPush({json,body,fail,auth,
+ load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.push-v3&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(pushFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
+ save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'push-v3',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=pushFile+'.tmp';await writeFile(tmp,JSON.stringify(next),{mode:0o600});await rename(tmp,pushFile);}}
+});
 const supportFile=path.join(dir,'support-v2.json');
-const support=await createSupport({json,body,fail,auth,secure,
+const support=await createSupport({json,body,fail,auth,secure,onCustomerMessage:push.notifyMessage,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
 });
-const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 try{let u=new URL(req.url,'http://localhost'), p=u.pathname,m=req.method;
 if(p==='/health')return json(res,200,{ok:true});
 if(p.startsWith('/api/')){
 if(!['GET','HEAD'].includes(m)){if(req.headers['sec-fetch-site']==='cross-site')fail('İstek reddedildi.',403);if(req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.headers.host)fail('İstek reddedildi.',403);}if(!String(req.headers['content-type']||'').includes('application/json'))fail('JSON gerekli.',415);}
+if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
 if(p==='/api/catalog'&&m==='GET')return json(res,200,{settings:db.settings,products:db.products.filter(x=>x.active)});
 if(p==='/api/login'&&m==='POST'){if(!adminEnabled)fail('Admin ortam değişkenleri ayarlanmamış.',503);const ip=req.socket.remoteAddress||'unknown';let a=attempts.get(ip)||{count:0,until:Date.now()+600000};if(a.until<Date.now())a={count:0,until:Date.now()+600000};if(a.count>=8)fail('Çok fazla giriş denemesi. 10 dakika sonra tekrar dene.',429);let b=await body(req);if(!safe(hmac(String(b.password||'')),hmac(pass))){a.count++;attempts.set(ip,a);fail('Şifre yanlış.',401);}attempts.delete(ip);let token=(Date.now()+8*3600000)+'.'+randomBytes(12).toString('hex');return json(res,200,{ok:true},{'Set-Cookie':cookie(req,token+'.'+hmac(token),28800)});}
@@ -51,6 +58,6 @@ if(match&&m==='DELETE'){await mutate(d=>{d.products=d.products.filter(x=>x.id!==
 if(p==='/api/settings'&&m==='PUT'){let b=await body(req);let x={brand:str(b.brand,40)||'ThreeDee',headline:str(b.headline,100),subtitle:str(b.subtitle,300),announcement:str(b.announcement,100),shopUrl:link(b.shopUrl,true),multiUrl:link(b.multiUrl,true),instagram:link(b.instagram),contact:str(b.contact,150)};await mutate(d=>{d.settings=x;});return json(res,200,x);}
 return json(res,404,{error:'Bulunamadı.'});}
 if(m!=='GET'&&m!=='HEAD')return json(res,405,{error:'İzin yok.'});
-let name=p==='/'?'index.html':p==='/admin'||p==='/admin/'?'admin.html':decodeURIComponent(p).slice(1);let publicRoot=path.join(root,'public'),target=path.resolve(publicRoot,name);if(!target.startsWith(publicRoot+path.sep))fail('İzin yok.',403);try{let s=await stat(target);if(!s.isFile())throw 0;let data=await readFile(target);res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':name.startsWith('images/')?'public, max-age=86400':'no-cache'});res.end(m==='HEAD'?undefined:data);}catch{return json(res,404,{error:'Sayfa bulunamadı.'});}
+let name=p==='/'?'index.html':p==='/admin'||p==='/admin/'?'admin.html':decodeURIComponent(p).slice(1);let publicRoot=path.join(root,'public'),target=path.resolve(publicRoot,name);if(!target.startsWith(publicRoot+path.sep))fail('İzin yok.',403);try{let s=await stat(target);if(!s.isFile())throw 0;let data=await readFile(target);res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':name==='admin.html'?'no-store':name.startsWith('images/')?'public, max-age=86400':'no-cache'});res.end(m==='HEAD'?undefined:data);}catch{return json(res,404,{error:'Sayfa bulunamadı.'});}
 }catch(e){if(!e.status)console.error(e);if(!res.headersSent)json(res,e.status||500,{error:e.status?e.message:'Sunucu işlemi tamamlanamadı.'});else res.end();}});
 server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('ThreeDee hazır. Depolama:',remote?'Supabase':'yerel', 'Admin:',adminEnabled?'aktif':'kapalı'));

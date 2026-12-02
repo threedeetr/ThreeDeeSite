@@ -1,6 +1,6 @@
 # ThreeDee — Kartlık mağazası
 
-Mobil uyumlu vitrin, animasyonlu kartlar, kategori ve arama, yerel favoriler, ürün detayları ve şifreli yönetim paneli. Node.js 22+; harici npm paketi gerekmez.
+Mobil uyumlu vitrin, animasyonlu kartlar, kategori ve arama, yerel favoriler, ürün detayları ve şifreli yönetim paneli. Node.js 22+; V3 Web Push için `web-push` npm paketini kullanır.
 
 ## Render kurulumu (GitHub üzerinden)
 1. ZIP'i aç. İçindeki dosyaları (package.json, server.mjs, public, seed.mjs, vb.) yeni GitHub deposunun köküne yükle.
@@ -18,7 +18,7 @@ Mobil uyumlu vitrin, animasyonlu kartlar, kategori ve arama, yerel favoriler, ü
 - Mağaza ayarlarında başlık, açıklama, Shopier mağaza adresi, Instagram ve iletişim bilgilerini güncelle. Satıcı bilgileri, iade/teslimat ve gizlilik açıklamalarını yayın öncesi kendi işletmene göre ekle.
 
 ## Bilgisayarda çalıştırma
-Node.js 22+ yüklü olmalı. Terminalde proje klasörüne gir. Linux/macOS örneği: `ADMIN_PASSWORD='uzun-benzersiz-sifre' SESSION_SECRET='rastgele-uzun-gizli-anahtar-olustur' npm start`. Windows PowerShell'de önce `$env:ADMIN_PASSWORD='uzun-benzersiz-sifre'` ve `$env:SESSION_SECRET='rastgele-uzun-gizli-anahtar-olustur'`, sonra `npm start`.
+Node.js 22+ yüklü olmalı. Terminalde proje klasörüne gir ve `npm install` çalıştır. Linux/macOS örneği: `ADMIN_PASSWORD='uzun-benzersiz-sifre' SESSION_SECRET='rastgele-uzun-gizli-anahtar-olustur' npm start`. Windows PowerShell'de önce `$env:ADMIN_PASSWORD='uzun-benzersiz-sifre'` ve `$env:SESSION_SECRET='rastgele-uzun-gizli-anahtar-olustur'`, sonra `npm start`.
 `http://localhost:3000` ve `http://localhost:3000/admin` adreslerini aç.
 `.env.example` yalnızca örnektir, otomatik okunmaz. Node ile `.env` kullanmak istersen `node --env-file=.env server.mjs` komutunu çalıştır.
 
@@ -33,3 +33,24 @@ JavaScript sözdizimi ve yerel HTTP API testleri geçti: giriş/çıkış, yetki
 - Yönetici `/admin` > Mesajlar sekmesinden sohbetleri okur, yanıtlar ve okunmamış mesaj sayısını görür. Sohbetler yaklaşık 5 saniyede bir yenilenir; sayfa arka plandaysa yenileme durur. Müşteriler sadece kendi sohbetlerini görür. Gerçek zamanlı WebSocket veya push bildirimi kullanılmaz.
 - Kalıcı depolama için Supabase gereklidir (veya kalıcı disk). Tek sunucu örneği için tasarlanmış JSON kayıt mimarisi küçük ölçekli mağazaya uygundur. Yatay ölçekleme ve yüksek hacim için ilişkisel mesaj tablolarına geçiş önerilir. Yayına almadan önce kendi gizlilik/KVKK metnini, veri saklama ve silme süreçlerini düzenle.
 - V2 yerel HTTP testlerinde üyelik, giriş, iki hesabın izolasyonu, admin yetkilendirme, iki yönlü sohbet, okundu bilgisi, çıkış ve yeniden başlatma sonrası veri kalıcılığı doğrulandı. Tarayıcı testi ortamda ERR_BLOCKED_BY_ADMINISTRATOR nedeniyle tamamlanamadı. Canlı Supabase ve Render bağlantısı test edilmedi.
+
+## V3 — ThreeDee Admin PWA ve Web Push bildirimleri
+
+### Mevcut V2 mağazasını güncelleme
+1. V3 değişiklik ZIP'ini aç, içindeki dosyaları GitHub deponun aynı konumlarına yükle. `public/` ve `public/images/` klasörlerini koru. Mevcut ürün görsellerini silme. ZIP sadece V2 üzerine güncellemedir, tek başına çalışmaz.
+2. Render'daki mevcut Web Service'i kullan. Build Command `npm install` (veya `npm install --ignore-scripts`), Start Command `npm start`. `package.json` yeni `web-push@3.6.7` bağımlılığını içerir. Build komutun `npm ci` ise yeni kilit dosyası olmadan çalışmaz; bu güncellemede `npm install` kullan.
+3. Mevcut `ADMIN_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` değişkenlerine dokunma. Render > Manual Deploy > Deploy latest commit. HTTPS olan mevcut site adresini kullan.
+4. V2'nin Supabase tablosu çalışıyorsa yeni SQL veya yeni proje gerekmez. `catalog` ve `support-v2` kayıtları korunur; `push-v3` adlı yeni satıra Web Push VAPID anahtar çifti ve yönetici telefon abonelikleri otomatik kaydedilir. Bu satırı ve özel anahtarını silme, paylaşma. Supabase olmadan `data/push-v3.json` kullanılır; Render ücretsiz dosya sistemi yeniden deploy sırasında kaybolabilir, bu durumda aboneliği yeniden açmak gerekir. Tek sunucu örneği içindir. Önceden yedek alman önerilir.
+
+### Android telefona yükleme
+1. Chrome'da `https://SENIN-SITE-ADRESIN/admin` aç ve mevcut yönetici şifrenle giriş yap.
+2. ThreeDee Admin kutusunda **Uygulamayı yükle** düğmesine dokun. Sistem yükleme penceresi çıkmazsa Chrome ⋮ menüsü > Uygulamayı yükle / Ana ekrana ekle seçeneğini kullan. Menü adı cihaz ve Chrome sürümüne göre değişebilir.
+3. Ana ekrandan ThreeDee Admin simgesini aç. **Bildirimleri aç** düğmesine dokun ve tarayıcı/Android bildirim iznini ver. **Test bildirimi** ile telefonuna gerçek bildirim gelip gelmediğini doğrula. Bildirim isteğinin push servisi tarafından kabul edilmesi, telefona kesin teslim edildiğini göstermez.
+4. Uygulamayı kapat, farklı bir müşteri hesabıyla mağazadan mesaj gönder. Bildirim gelirse dokun: ilgili sohbet açılır. Yönetici oturumu bitmişse önce şifre ile giriş yapman gerekir (V2 oturum süresi 8 saattir). Bildirim aboneliği normal oturum süresi dolsa da devam eder. Bilerek Çıkış yaparsan bu cihazın aboneliği kaldırılır; tekrar giriş yaptığında Bildirimleri aç ile yeniden etkinleştir.
+
+### Sınırlar ve güvenlik
+- Web Push aboneliği yalnızca yetkili yöneticiye açıktır. En fazla 10 cihaz. Android Chrome hedeflenir. Push adresleri bilinen sağlayıcılara sınırlandırılmıştır. Tarayıcı/işletim sistemi destek ve izinleri gerekir. Ana ekrana yüklemek şart olmadan da destekleyen Chrome'da bildirim açılabilir.
+- Müşteri adı, e-posta ve mesaj içeriği telefon kilit ekranında gösterilmez. Yönetici panelinde oturum açarak okunur. Yönetim API verileri çevrimdışı önbelleğe alınmaz. Uygulama çevrimdışı yönetim yapmaz. Mağaza vitrini PWA güncellemesinden etkilenmez.
+- Mesaj kaydedildikten sonra push gönderilir. Gönderim başarısız olursa mesaj kaybolmaz; push için otomatik tekrar kuyruğu yoktur. Ücretsiz Render'ın uyku modu, telefonun pil/arka plan kısıtları ve tarayıcı izinleri bildirimleri geciktirebilir veya engelleyebilir. Chrome ve Android bildirim ayarlarını kontrol et. Bildirimi kullanıcı isteği olmadan zorla açamayız. Telegram/APK eklenmemiştir.
+- İsteğe bağlı `PUSH_SUBJECT`: Web Push VAPID için iletişim URL'si veya `mailto:` adresi. Render'ın verdiği HTTPS servis URL'si varsayılan olarak kullanılır; yeni ortam değişkeni eklemek şart değildir.
+- V3 kontrolü: JavaScript sözdizimi ve yerel API akışı simüle push sağlayıcısı ile test edildi. Bu ortamda npm registry DNS erişimi yok; gerçek `web-push` bağımlılığı yüklenemedi. Gerçek Chrome/Android kurulumu, push teslimatı, canlı Supabase ve Render test edilmedi. Deploy sonrası Test bildirimi ve gerçek müşteri mesajı ile doğrulama yapılmalı.

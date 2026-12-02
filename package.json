@@ -1,13 +1,16 @@
 {
   "name": "threedee-card-store",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/admin.js && node --check support.mjs && node --check public/support-common.js && node --check public/support-client.js && node --check public/support-admin.js"
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/admin.js && node --check support.mjs && node --check public/support-common.js && node --check public/support-client.js && node --check public/support-admin.js && node --check push.mjs && node --check public/admin-pwa.js && node --check public/admin-sw.js"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "web-push": "3.6.7"
   }
 }

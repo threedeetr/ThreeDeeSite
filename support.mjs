@@ -1,7 +1,7 @@
 import {randomUUID,randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 const derive=promisify(scrypt), hash=s=>createHash('sha256').update(s).digest('hex');
-export async function createSupport({load,save,json,body,fail,auth,secure}){
+export async function createSupport({load,save,json,body,fail,auth,secure,onCustomerMessage=async()=>{}}){
  let data=await load()||{users:[],sessions:[],messages:[]}; let queue=Promise.resolve();
  function update(fn){const p=queue.then(async()=>{const next=structuredClone(data);next.sessions=next.sessions.filter(s=>s.exp>Date.now());const result=fn(next);await save(next);data=next;return result;});queue=p.catch(()=>{});return p;}
  const limits=new Map();setInterval(()=>{for(const [k,v] of limits)if(v.until<Date.now())limits.delete(k);},60000).unref();
@@ -35,7 +35,7 @@ export async function createSupport({load,save,json,body,fail,auth,secure}){
  }
  const u=customer(req);if(!u)fail('Mesaj için üye girişi gerekli.',401);
  if(p==='/api/support/messages'&&m==='GET')return reply(200,{messages:data.messages.filter(x=>x.uid===u.id)});
- if(p==='/api/support/messages'&&m==='POST'){const b=await body(req);if(b.read===true){if(data.messages.some(x=>x.uid===u.id&&x.from==='admin'&&!x.read))await update(d=>{d.messages.forEach(x=>{if(x.uid===u.id&&x.from==='admin')x.read=true;});});return reply(200,{ok:true});}limit('send:'+u.id,12,60000);const msg={id:randomUUID(),uid:u.id,from:'customer',text:text(b.text),at:new Date().toISOString(),read:false};await update(d=>d.messages.push(msg));return reply(201,{message:msg});}
+ if(p==='/api/support/messages'&&m==='POST'){const b=await body(req);if(b.read===true){if(data.messages.some(x=>x.uid===u.id&&x.from==='admin'&&!x.read))await update(d=>{d.messages.forEach(x=>{if(x.uid===u.id&&x.from==='admin')x.read=true;});});return reply(200,{ok:true});}limit('send:'+u.id,12,60000);const msg={id:randomUUID(),uid:u.id,from:'customer',text:text(b.text),at:new Date().toISOString(),read:false};await update(d=>d.messages.push(msg));const sent=reply(201,{message:msg});try{await onCustomerMessage(msg);}catch{console.warn('Mesaj kaydedildi; bildirim gönderilemedi.');}return sent;}
  fail('Bulunamadı.',404);
  };
 }
