@@ -6,6 +6,8 @@ import {createHmac,timingSafeEqual,randomUUID,randomBytes} from 'node:crypto';
 import seed from './seed.mjs';
 import {createSupport} from './support.mjs';
 import {createPush} from './push.mjs';
+import {createFiles} from './files-v7.mjs';
+import {createCommunity} from './community-v7.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const dir=path.resolve(process.env.DATA_DIR||path.join(root,'data')); const file=path.join(dir,'store.json');
 const pass=process.env.ADMIN_PASSWORD||''; const secret=process.env.SESSION_SECRET||randomBytes(32).toString('hex');
@@ -24,7 +26,7 @@ function auth(req){const t=(req.headers.cookie||'').split(';').map(x=>x.trim()).
 const secure=req=>process.env.RENDER||req.socket.encrypted||req.headers['x-forwarded-proto']==='https';
 function cookie(req,value,age){return `td_session=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure(req)?'; Secure':''}`;}
 function json(res,status,data,extra={}){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...extra});res.end(JSON.stringify(data));}
-async function body(req){let chunks=[],size=0;for await(const c of req){size+=c.length;if(size>2_000_000){let e=Error('Dosya çok büyük.');e.status=413;throw e;}chunks.push(c);}try{return JSON.parse(Buffer.concat(chunks).toString()||'{}');}catch{let e=Error('Geçersiz JSON.');e.status=400;throw e;}}
+async function body(req){let chunks=[],size=0;for await(const c of req){size+=c.length;if(size>7_100_000){let e=Error('Dosya çok büyük.');e.status=413;throw e;}chunks.push(c);}try{return JSON.parse(Buffer.concat(chunks).toString()||'{}');}catch{let e=Error('Geçersiz JSON.');e.status=400;throw e;}}
 function fail(msg,status=400){let e=Error(msg);e.status=status;throw e;}
 function str(v,max=200){return String(v??'').trim().slice(0,max);}
 function link(v,shop=false){if(!v)return '';try{let u=new URL(v);if(u.protocol!=='https:'||u.username||u.password||(shop&&!(u.hostname==='shopier.com'||u.hostname.endsWith('.shopier.com'))))throw 0;return u.href;}catch{fail(shop?'Geçerli bir HTTPS Shopier bağlantısı gir.':'Geçerli HTTPS bağlantısı gir.');}}
@@ -35,16 +37,22 @@ const push=await createPush({json,body,fail,auth,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.push-v3&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(pushFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'push-v3',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=pushFile+'.tmp';await writeFile(tmp,JSON.stringify(next),{mode:0o600});await rename(tmp,pushFile);}}
 });
+// Separate records preserve the catalogue, support and push data.
+async function loadV7(id){if(remote){const rows=await (await sbreq(endpoint+'?id=eq.'+encodeURIComponent(id)+'&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(path.join(dir,id+'.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}}
+async function saveV7(id,payload){if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id,payload,updated_at:new Date().toISOString()})});}else{const dest=path.join(dir,id+'.json'),tmp=dest+'.'+randomUUID()+'.tmp';await writeFile(tmp,JSON.stringify(payload),{mode:0o600});await rename(tmp,dest);}}
+const files=createFiles({load:loadV7,save:saveV7,fail});
 const supportFile=path.join(dir,'support-v2.json');
-const support=await createSupport({json,body,fail,auth,secure,onCustomerMessage:push.notifyMessage,
+const support=await createSupport({json,body,fail,auth,secure,files,onCustomerMessage:push.notifyMessage,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
 });
+const community=await createCommunity({load:loadV7,save:saveV7,files,json,body,fail,auth,customer:support.customer,counts:support.counts,products:()=>db.products});
 const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 try{let u=new URL(req.url,'http://localhost'), p=u.pathname,m=req.method;
 if(p==='/health')return json(res,200,{ok:true});
 if(p.startsWith('/api/')){
 if(!['GET','HEAD'].includes(m)){if(req.headers['sec-fetch-site']==='cross-site')fail('İstek reddedildi.',403);if(req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.headers.host)fail('İstek reddedildi.',403);}if(!String(req.headers['content-type']||'').includes('application/json'))fail('JSON gerekli.',415);}
+if(await community(req,res,p,m))return;
 if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
 if(p==='/api/catalog'&&m==='GET')return json(res,200,{settings:db.settings,products:db.products.filter(x=>x.active)});
