@@ -21,8 +21,19 @@ export function choosePaymentProduct(products,settings={},random=Math.random){
 export function setPaymentProduct(products,settings){
  const product=choosePaymentProduct(products,settings);
  const image=root.querySelector('#posProductImage');
- if(product){image.setAttribute('href',product.image);root.querySelector('.pos-canvas svg').setAttribute('aria-label','POS cihazı ve '+product.name+' kartlığı');}
- else {image.removeAttribute('href');root.querySelector('.pos-canvas svg').setAttribute('aria-label','POS cihazı ve örnek boş kartlık');}
+ const svg=root.querySelector('.pos-canvas svg');
+ // No hard-coded artwork: keep the neutral card face until the actual SVG image loads.
+ image.setAttribute('visibility','hidden');
+ image.removeAttribute('href');
+ svg.setAttribute('aria-label','POS cihazı ve örnek boş kartlık');
+ if(product){
+  const ready=()=>{cleanup();image.setAttribute('visibility','visible');svg.setAttribute('aria-label','POS cihazı ve '+product.name+' kartlığı');};
+  const failed=()=>{cleanup();image.removeAttribute('href');};
+  const cleanup=()=>{image.removeEventListener('load',ready);image.removeEventListener('error',failed);};
+  image.addEventListener('load',ready);
+  image.addEventListener('error',failed);
+  image.setAttribute('href',product.image);
+ }
  return product;
 }
 function metrics(){const top=parseFloat(getComputedStyle(stage).top)||0;return {top,travel:Math.max(1,root.offsetHeight-stage.offsetHeight)};}
