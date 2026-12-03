@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHmac,timingSafeEqual,randomUUID,randomBytes} from 'node:crypto';
 import seed from './seed.mjs';
+import {sendResetMail,resetMailReady} from './account-mail-v14.mjs';
 import {createSupport} from './support.mjs';
 import {createPush} from './push.mjs';
 import {createFiles} from './files-v7.mjs';
@@ -42,7 +43,7 @@ async function loadV7(id){if(remote){const rows=await (await sbreq(endpoint+'?id
 async function saveV7(id,payload){if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id,payload,updated_at:new Date().toISOString()})});}else{const dest=path.join(dir,id+'.json'),tmp=dest+'.'+randomUUID()+'.tmp';await writeFile(tmp,JSON.stringify(payload),{mode:0o600});await rename(tmp,dest);}}
 const files=createFiles({load:loadV7,save:saveV7,fail});
 const supportFile=path.join(dir,'support-v2.json');
-const support=await createSupport({json,body,fail,auth,secure,files,onCustomerMessage:push.notifyMessage,
+const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,sendResetMail,resetMailReady,onCustomerMessage:push.notifyMessage,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
 });

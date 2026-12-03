@@ -1,7 +1,7 @@
 import {randomUUID,randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 const derive=promisify(scrypt), hash=s=>createHash('sha256').update(s).digest('hex');
-export async function createSupport({load,save,json,body,fail,auth,secure,files,onCustomerMessage=async()=>{}}){
+export async function createSupport({load,save,json,body,fail,auth,secure,files,products=()=>[],sendResetMail=async()=>{},resetMailReady=()=>false,onCustomerMessage=async()=>{}}){
  let data=await load()||{users:[],sessions:[],messages:[]}; let queue=Promise.resolve();
  function update(fn){const p=queue.then(async()=>{const next=structuredClone(data);next.sessions=next.sessions.filter(s=>s.exp>Date.now());const result=fn(next);await save(next);data=next;return result;});queue=p.catch(()=>{});return p;}
  const limits=new Map();setInterval(()=>{for(const [k,v] of limits)if(v.until<Date.now())limits.delete(k);},60000).unref();
@@ -9,7 +9,10 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
  const cookie=(req,t,age)=>`td_customer=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure(req)?'; Secure':''}`;
  const token=req=>(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('td_customer='))?.slice(12)||'';
  function customer(req){const t=token(req);if(!/^[a-f0-9]{64}$/.test(t))return null;const session=data.sessions.find(s=>s.hash===hash(t)&&s.exp>Date.now());return session?data.users.find(u=>u.id===session.uid)||null:null;}
- const view=u=>({id:u.id,name:u.name,email:u.email});
+ const view=u=>({id:u.id,name:u.name,email:u.email,phone:u.phone||''});
+ const accountView=u=>({user:view(u),favorites:u.favorites||[],orders:(data.orders||[]).filter(o=>o.uid===u.id).map(({uid,...o})=>o).reverse()});
+ const validPassword=p=>typeof p==='string'&&p.length>=10&&p.length<=128;
+ const validEmail=e=>e.length<=254&&/^\S+@[^\s@]+\.[^\s@]+$/.test(e);
  function session(d,u,t){d.sessions.push({hash:hash(t),uid:u.id,exp:Date.now()+7*86400000});const ss=d.sessions.filter(s=>s.uid===u.id);if(ss.length>10)d.sessions=d.sessions.filter(s=>s.uid!==u.id||ss.slice(-10).includes(s));}
  const text=v=>{if(typeof v!=='string'||!v.trim()||v.trim().length>2000)fail('Mesaj 1–2000 karakter olmalı.');return v.trim();};
  async function makeMessage(b,u,from){const value=typeof b.text==='string'?b.text.trim():'';if(value.length>2000||(!value&&!b.file))fail('Mesaj veya dosya gerekli (en fazla 2000 karakter).');const file=b.file?await files.put(b.file):null;return {id:randomUUID(),uid:u.id,from,text:value,file,at:new Date().toISOString(),read:false};}
@@ -27,17 +30,54 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
  }
  if(p==='/api/support/login'&&m==='POST'){
   const b=await body(req);const email=String(b.email||'').trim().toLowerCase();limit('login:'+ip,60,600000);limit('email:'+email.slice(0,254),8,600000);const u=data.users.find(x=>x.email===email);if(typeof b.password!=='string'||b.password.length>128)fail('E-posta veya şifre yanlış.',401);
-  const digest=await derive(b.password,u?.salt||'dummy-salt-for-timing',64);if(!u||!timingSafeEqual(digest,Buffer.from(u.digest,'hex')))fail('E-posta veya şifre yanlış.',401);const t=randomBytes(32).toString('hex');await update(d=>session(d,u,t));return reply(200,{user:view(u)},{'Set-Cookie':cookie(req,t,604800)});
+  const digest=await derive(b.password,u?.salt||'dummy-salt-for-timing',64);if(!u||!timingSafeEqual(digest,Buffer.from(u.digest,'hex')))fail('E-posta veya şifre yanlış.',401);const t=randomBytes(32).toString('hex');await update(d=>{const current=d.users.find(x=>x.id===u.id);if(!current||current.digest!==u.digest)fail('Tekrar giriş yap.',401);session(d,current,t);});return reply(200,{user:view(u)},{'Set-Cookie':cookie(req,t,604800)});
  }
  if(p==='/api/support/logout'&&m==='POST'){const t=token(req);if(customer(req))await update(d=>{d.sessions=d.sessions.filter(s=>s.hash!==hash(t));});return reply(200,{ok:true},{'Set-Cookie':cookie(req,'',0)});}
  if(p==='/api/support/me'&&m==='GET'){const u=customer(req);return reply(200,{user:u?view(u):null});}
+ if(p==='/api/support/reset-request'&&m==='POST'){
+  if(!resetMailReady())fail('Şifre sıfırlama e-posta hizmeti henüz etkin değil.',503);
+  const b=await body(req),email=String(b.email||'').trim().toLowerCase();if(!validEmail(email))fail('Geçerli bir e-posta gir.');
+  limit('reset-ip:'+ip,20,3600000);limit('reset-email:'+email,3,3600000);
+  const u=data.users.find(x=>x.email===email);const t=randomBytes(32).toString('hex');
+  if(u){await update(d=>{d.resets=(d.resets||[]).filter(r=>r.exp>Date.now()&&r.uid!==u.id);d.resets.push({uid:u.id,hash:hash(t),exp:Date.now()+1800000});});try{await sendResetMail(email,t);}catch{console.warn('Şifre sıfırlama e-postası gönderilemedi.');}}
+  return reply(200,{ok:true,message:'Bu e-posta ile bir hesap varsa şifre yenileme bağlantısı gönderilir.'});
+ }
+ if(p==='/api/support/reset-password'&&m==='POST'){
+  limit('reset-use:'+ip,30,600000);const b=await body(req);if(!validPassword(b.password))fail('Şifre 10–128 karakter olmalı.');if(typeof b.token!=='string'||!/^[a-f0-9]{64}$/.test(b.token))fail('Bağlantı geçersiz veya süresi dolmuş.');
+  const h=hash(b.token),salt=randomBytes(16).toString('hex');const digest=(await derive(b.password,salt,64)).toString('hex');
+  await update(d=>{const r=(d.resets||[]).find(x=>x.hash===h&&x.exp>Date.now());const u=r&&d.users.find(x=>x.id===r.uid);if(!u)fail('Bağlantı geçersiz veya süresi dolmuş.');u.salt=salt;u.digest=digest;d.resets=(d.resets||[]).filter(x=>x.uid!==u.id&&x.exp>Date.now());d.sessions=d.sessions.filter(x=>x.uid!==u.id);});
+  return reply(200,{ok:true},{'Set-Cookie':cookie(req,'',0)});
+ }
  if(p.startsWith('/api/support/admin/')){
   if(!auth(req))fail('Yönetici girişi gerekli.',401);
+  if(p==='/api/support/admin/orders'&&m==='GET')return reply(200,{users:data.users.map(view),orders:(data.orders||[]).slice().reverse()});
+  if(p==='/api/support/admin/orders'&&m==='POST'){
+   const b=await body(req),u=data.users.find(x=>x.id===b.uid),product=products().find(x=>x.id===b.productId),quantity=Number(b.quantity),reference=String(b.reference||'').trim(),amount=b.amount===''||b.amount==null?null:Number(b.amount),status=b.status;
+   if(!u||!product||!reference||reference.length>100||!Number.isInteger(quantity)||quantity<1||quantity>1000||!['paid','shipped','delivered','cancelled'].includes(status)||amount!==null&&(!Number.isFinite(amount)||amount<0||amount>1e8))fail('Sipariş bilgileri geçersiz.');
+   const date=String(b.date||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)fail('Geçerli tarih gir.');
+   const order={id:randomUUID(),uid:u.id,productId:product.id,productName:product.name,quantity,reference,amount,status,date};
+   await update(d=>{d.orders??=[];if(d.orders.some(x=>x.reference===reference&&x.uid===u.id&&x.productId===product.id))fail('Bu sipariş ve ürün zaten kayıtlı.',409);d.orders.push(order);});return reply(201,{order});
+  }
+  const orderMatch=p.match(/^\/api\/support\/admin\/orders\/([a-f0-9-]{36})$/);
+  if(orderMatch&&m==='PUT'){const b=await body(req);if(!['paid','shipped','delivered','cancelled'].includes(b.status))fail('Durum geçersiz.');await update(d=>{const o=(d.orders||[]).find(x=>x.id===orderMatch[1]);if(!o)fail('Sipariş bulunamadı.',404);o.status=b.status;});return reply(200,{ok:true});}
+  if(orderMatch&&m==='DELETE'){await update(d=>{d.orders=(d.orders||[]).filter(x=>x.id!==orderMatch[1]);});return reply(200,{ok:true});}
   if(p==='/api/support/admin/inbox'&&m==='GET'){const rows=data.users.map(u=>{const messages=data.messages.filter(x=>x.uid===u.id);const last=messages.at(-1);return {...view(u),last:last?.text||last?.file?.name||'',at:last?.at||'',unread:messages.filter(x=>x.from==='customer'&&!x.read).length};}).filter(x=>x.at).sort((a,b)=>b.at.localeCompare(a.at));return reply(200,{conversations:rows});}
   const match=p.match(/^\/api\/support\/admin\/thread\/([a-f0-9-]+)$/);if(match){const u=data.users.find(x=>x.id===match[1]);if(!u)fail('Üye bulunamadı.',404);if(m==='DELETE'){const removed=await update(d=>{const old=d.messages.filter(x=>x.uid===u.id);d.messages=d.messages.filter(x=>x.uid!==u.id);return old;});let cleanup=true;for(const msg of removed){if(msg.file)try{await files.remove(msg.file);}catch{cleanup=false;}}return reply(200,{ok:true,cleanup});}if(m==='GET')return reply(200,{user:view(u),messages:data.messages.filter(x=>x.uid===u.id)});if(m==='POST'){const b=await body(req);if(b.read===true){if(data.messages.some(x=>x.uid===u.id&&x.from==='customer'&&!x.read))await update(d=>{d.messages.forEach(x=>{if(x.uid===u.id&&x.from==='customer')x.read=true;});});return reply(200,{ok:true});}const msg=await makeMessage(b,u,'admin');await addMessage(msg);return reply(201,{message:msg});}}
   fail('Bulunamadı.',404);
  }
  const u=customer(req);if(!u)fail('Mesaj için üye girişi gerekli.',401);
+ if(p==='/api/support/account'&&m==='GET')return reply(200,accountView(u));
+ if(p==='/api/support/account'&&m==='PUT'){
+  const b=await body(req),name=String(b.name||'').trim(),phone=String(b.phone||'').trim();if(!name||name.length>80||phone.length>30||!/^[-+() .0-9]*$/.test(phone))fail('Ad veya telefon geçersiz.');
+  const updated=await update(d=>{const x=d.users.find(x=>x.id===u.id);x.name=name;x.phone=phone;return view(x);});return reply(200,{user:updated});
+ }
+ if(p==='/api/support/favorites'&&m==='PUT'){
+  const b=await body(req);if(typeof b.id!=='string'||typeof b.selected!=='boolean'||!products().some(x=>x.id===b.id&&x.active))fail('Ürün bulunamadı.',404);
+  const favorites=await update(d=>{const x=d.users.find(x=>x.id===u.id),set=new Set(x.favorites||[]);if(b.selected)set.add(b.id);else set.delete(b.id);if(set.size>1000)fail('Favori sınırına ulaşıldı.');return x.favorites=[...set];});return reply(200,{favorites});
+ }
+ if(p==='/api/support/change-password'&&m==='POST'){
+  limit('password:'+u.id,8,600000);const b=await body(req);if(typeof b.current!=='string'||b.current.length>128||!validPassword(b.password))fail('Şifre 10–128 karakter olmalı.');const old=await derive(b.current,u.salt,64);if(!timingSafeEqual(old,Buffer.from(u.digest,'hex')))fail('Mevcut şifre yanlış.',400);const salt=randomBytes(16).toString('hex'),digest=(await derive(b.password,salt,64)).toString('hex'),t=randomBytes(32).toString('hex');await update(d=>{const x=d.users.find(x=>x.id===u.id);if(x.digest!==u.digest)fail('Tekrar giriş yap.',401);x.salt=salt;x.digest=digest;d.sessions=d.sessions.filter(s=>s.uid!==u.id);d.resets=(d.resets||[]).filter(r=>r.uid!==u.id);session(d,x,t);});return reply(200,{ok:true},{'Set-Cookie':cookie(req,t,604800)});
+ }
  if(p==='/api/support/messages'&&m==='GET')return reply(200,{messages:data.messages.filter(x=>x.uid===u.id)});
  if(p==='/api/support/messages'&&m==='POST'){const b=await body(req);if(b.read===true){if(data.messages.some(x=>x.uid===u.id&&x.from==='admin'&&!x.read))await update(d=>{d.messages.forEach(x=>{if(x.uid===u.id&&x.from==='admin')x.read=true;});});return reply(200,{ok:true});}limit('send:'+u.id,12,60000);const msg=await makeMessage(b,u,'customer');await addMessage(msg);const sent=reply(201,{message:msg});try{await onCustomerMessage(msg);}catch{console.warn('Mesaj kaydedildi; bildirim gönderilemedi.');}return sent;}
  fail('Bulunamadı.',404);

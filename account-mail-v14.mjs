@@ -1,0 +1,6 @@
+export const resetMailReady=()=>Boolean(process.env.RESEND_API_KEY&&process.env.RESET_FROM);
+export async function sendResetMail(email,token){
+ const url='https://threedee.site/#reset='+encodeURIComponent(token);
+ const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','User-Agent':'ThreeDee/14'},body:JSON.stringify({from:process.env.RESET_FROM,to:[email],subject:'ThreeDee — Şifre sıfırlama',text:`Şifreni yenilemek için bu bağlantıyı aç:\n${url}\nBağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir. Bu isteği sen yapmadıysan e-postayı yok say.`}),signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error('E-posta sağlayıcısı HTTP '+r.status);
+}
