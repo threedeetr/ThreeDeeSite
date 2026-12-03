@@ -1,4 +1,4 @@
-import {visitor} from './community-v7.js?v=8';
+import {visitor} from './community-v7.js?v=21';
 const tab=crypto.randomUUID();let sequence=0,productId=null,latest=null,started=false,lastSuccess=0,pageActive=true;
 const interval=5000;
 export function paintPresence(){

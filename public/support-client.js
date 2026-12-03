@@ -1,6 +1,6 @@
 import {openModal,closeModal} from './modal.js';
 import {$,api,showMessages,readAttachment,node} from './support-common.js';
-import {setMemberFavorites,getFavorites,getGuestFavorites,openProduct,toggle as toggleFavorite} from './app.js?v=20';
+import {setMemberFavorites,getFavorites,getGuestFavorites,openProduct,toggle as toggleFavorite} from './app.js?v=21';
 let user=null,register=false,busy=false,epoch=0,accountData=null,entry='account',tab='profile',resetToken='';
 const panel=$('#supportPanel'),accountPanel=$('#accountPanel'),toggle=$('#supportToggle'),form=$('#customerAuth'),error=$('#supportError'),account=$('#accountToggle'),accountError=$('#accountError');
 const statuses={paid:'Ödeme alındı',shipped:'Kargoya verildi',delivered:'Teslim edildi',cancelled:'İptal edildi'};

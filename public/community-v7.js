@@ -4,7 +4,7 @@ let ratings={};let visitor;try{visitor=localStorage.getItem('td-visitor-v7');if(
 export {visitor};
 export async function request(path,method='GET',data){const r=await fetch('/api/community/'+path,{method,cache:'no-store',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});const d=await r.json();if(!r.ok){const e=Error(d.error||'İşlem başarısız.');e.status=r.status;throw e;}return d;}
 export function track(event,productId){if(document.hidden)return;fetch('/api/community/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor,event,productId}),keepalive:true}).catch(()=>{});}
-export async function loadRatings(){ratings=await request('ratings');}
+export async function loadRatings(){ratings=await request('ratings');return ratings;}
 export function ratingLabel(id){const r=ratings[id];return r?.count?`★ ${r.average.toLocaleString('tr-TR')} · ${r.count} yorum`:'Henüz değerlendirme yok';}
 export function reviewCard(r){const a=node('article','review-card'),head=node('div','review-head');head.append(node('strong','',r.name),node('span','review-stars','★'.repeat(r.rating)+'☆'.repeat(5-r.rating)));a.append(head,node('small','community-note',new Date(r.at).toLocaleDateString('tr-TR')),node('p','review-text',r.text));if(r.photo){const img=node('img','review-photo');img.alt='Yorum fotoğrafı';img.loading='lazy';img.src='/api/community/photo/'+encodeURIComponent(r.photo.id);a.append(img);}return a;}
 const generations=new WeakMap();
