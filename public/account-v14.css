@@ -2,3 +2,4 @@
 
 /* Keep guest favorites hidden even when nav-action declares display:flex. */
 #favorites[hidden]{display:none!important}
+.account-security-box{margin:12px 0;padding:12px;border:1px solid #ffffff20;border-radius:12px}.account-security-box p{font-size:.88rem;color:var(--muted,#bcbcb7);line-height:1.5}.account-security-box .account-danger{color:#ff9d9d;border-color:#ff777766}.account-security-box [hidden],#verifyEmail[hidden],#totpLabel[hidden]{display:none!important}
