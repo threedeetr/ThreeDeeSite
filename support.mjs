@@ -8,15 +8,15 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
  function limit(k,n,ms){let a=limits.get(k);if(!a||a.until<Date.now())a={count:0,until:Date.now()+ms};if(a.count>=n)fail('Çok fazla işlem. Biraz sonra tekrar dene.',429);a.count++;limits.set(k,a);}
  const cookie=(req,t,age)=>`td_customer=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure(req)?'; Secure':''}`;
  const token=req=>(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('td_customer='))?.slice(12)||'';
- function customer(req){const t=token(req);if(!/^[a-f0-9]{64}$/.test(t))return null;const session=data.sessions.find(s=>s.hash===hash(t)&&s.exp>Date.now());return session?data.users.find(u=>u.id===session.uid)||null:null;}
+ function customer(req){const t=token(req);if(!/^[a-f0-9]{64}$/.test(t))return null;const session=data.sessions.find(s=>s.hash===hash(t)&&s.exp>Date.now());return session?data.users.find(u=>u.id===session.uid&&!u.blocked)||null:null;}
  const view=u=>({id:u.id,name:u.name,email:u.email,phone:u.phone||'',emailVerified:!!u.emailVerified,verificationAvailable:resetMailReady(),verificationRequired:!!u.verificationRequired&&resetMailReady()});
  const accountView=u=>({user:view(u),favorites:u.favorites||[],orders:(data.orders||[]).filter(o=>o.uid===u.id).map(({uid,...o})=>o).reverse()});
  const validPassword=p=>typeof p==='string'&&p.length>=10&&p.length<=128;
  const validEmail=e=>e.length<=254&&/^\S+@[^\s@]+\.[^\s@]+$/.test(e);
- function session(d,u,t){d.sessions.push({hash:hash(t),uid:u.id,exp:Date.now()+7*86400000});const ss=d.sessions.filter(s=>s.uid===u.id);if(ss.length>10)d.sessions=d.sessions.filter(s=>s.uid!==u.id||ss.slice(-10).includes(s));}
+ function session(d,u,t){if(u.blocked)fail('Hesap erişimi askıya alınmış.',403);d.sessions.push({hash:hash(t),uid:u.id,exp:Date.now()+7*86400000});const ss=d.sessions.filter(s=>s.uid===u.id);if(ss.length>10)d.sessions=d.sessions.filter(s=>s.uid!==u.id||ss.slice(-10).includes(s));}
  const text=v=>{if(typeof v!=='string'||!v.trim()||v.trim().length>2000)fail('Mesaj 1–2000 karakter olmalı.');return v.trim();};
  async function makeMessage(b,u,from){const value=typeof b.text==='string'?b.text.trim():'';if(value.length>2000||(!value&&!b.file))fail('Mesaj veya dosya gerekli (en fazla 2000 karakter).');const file=b.file?await files.put(b.file):null;return {id:randomUUID(),uid:u.id,from,text:value,file,at:new Date().toISOString(),read:false};}
- async function addMessage(msg){try{await update(d=>{if(!d.users.some(x=>x.id===msg.uid))fail('Üye bulunamadı.',404);d.messages.push(msg);});}catch(e){if(msg.file)await files.remove(msg.file).catch(()=>{});throw e;}}
+ async function addMessage(msg){try{await update(d=>{if(!d.users.some(x=>x.id===msg.uid&&(msg.from==='admin'||!x.blocked)))fail('Üye bulunamadı.',404);d.messages.push(msg);});}catch(e){if(msg.file)await files.remove(msg.file).catch(()=>{});throw e;}}
  async function verifyMail(u){const t=randomBytes(32).toString('hex');await update(d=>{if(!d.users.some(x=>x.id===u.id))fail('Üye bulunamadı.',404);d.verifications=(d.verifications||[]).filter(x=>x.exp>Date.now()&&x.uid!==u.id);d.verifications.push({uid:u.id,hash:hash(t),exp:Date.now()+86400000});});await sendVerifyMail(u.email,t);}
  async function handle(req,res,p,m){
  if(!p.startsWith('/api/support/'))return false;
@@ -54,6 +54,9 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
  }
  if(p.startsWith('/api/support/admin/')){
   if(!auth(req))fail('Yönetici girişi gerekli.',401);
+  if(p==='/api/support/admin/members'&&m==='GET')return reply(200,{members:data.users.map(u=>({...view(u),blocked:!!u.blocked,created:u.created||'',favoritesCount:(u.favorites||[]).length,ordersCount:(data.orders||[]).filter(o=>o.uid===u.id&&o.status!=='cancelled').length,messagesCount:data.messages.filter(x=>x.uid===u.id).length})).reverse()});
+  const memberMatch=p.match(/^\/api\/support\/admin\/members\/([a-f0-9-]{36})$/);
+  if(memberMatch&&m==='PUT'){const b=await body(req);if(!['block','unblock','revoke','profile'].includes(b.action))fail('İşlem geçersiz.');await update(d=>{const u=d.users.find(x=>x.id===memberMatch[1]);if(!u)fail('Üye bulunamadı.',404);if(b.action==='profile'){const name=String(b.name||'').trim(),phone=String(b.phone||'').trim();if(!name||name.length>80||phone.length>30||!/^[-+() .0-9]*$/.test(phone))fail('Ad veya telefon geçersiz.');u.name=name;u.phone=phone;}else if(b.action==='block'||b.action==='unblock'){u.blocked=b.action==='block';}if(b.action==='block'||b.action==='revoke'){d.sessions=d.sessions.filter(s=>s.uid!==u.id);}});return reply(200,{ok:true});}
   if(p==='/api/support/admin/orders'&&m==='GET')return reply(200,{users:data.users.map(view),orders:(data.orders||[]).slice().reverse()});
   if(p==='/api/support/admin/orders'&&m==='POST'){
    const b=await body(req),u=data.users.find(x=>x.id===b.uid),product=products().find(x=>x.id===b.productId),quantity=Number(b.quantity),reference=String(b.reference||'').trim(),amount=b.amount===''||b.amount==null?null:Number(b.amount),status=b.status;
