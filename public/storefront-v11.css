@@ -33,3 +33,10 @@ html{scroll-padding-top:calc(var(--pos-nav) + 12px)}
 @media(prefers-reduced-motion:reduce){.pay-stage .scroll-btn svg{animation:none}}
 /* Avoid hiding carousel controls behind the floating order button on small screens. */
 @media(max-width:600px){.showcase-bottom{inset:10px 14px 10px;align-items:flex-end;pointer-events:none}.showcase-controls{position:absolute;top:0;right:0;pointer-events:auto}.showcase-bottom #showcaseLabel{max-width:90%}.product-rating{font-size:11px;line-height:1.35;margin:5px 0}.product-info h3{line-height:1.15}.product-bottom{margin-top:8px}}
+
+/* V12: remove only the unused bottom space of the mobile POS intro.
+   Stage and caption shrink by the same amount so the POS/card/arrow geometry stays unchanged. */
+@media(max-width:600px) and (min-height:441px){
+ :root{--pos-height:calc(clamp(180px,calc(100svh - var(--pos-nav)),740px) - 72px);--pos-travel:160px}
+ .pay-stage .stage-caption{padding-bottom:8px}
+}
