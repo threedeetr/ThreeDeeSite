@@ -13,6 +13,12 @@ import {createPush} from './push.mjs';
 import {createFiles} from './files-v7.mjs';
 import {createCommunity} from './community-v7.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
+// A single URL segment, not an API, product, media or static directory.
+const adminSlug=(process.env.ADMIN_PATH||'admin').trim().replace(/^\/+|\/+$/g,'');
+if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(adminSlug)||['api','urun','images','health','media'].includes(adminSlug.toLowerCase()))throw Error('ADMIN_PATH tek bir geçerli adres parçası olmalı (ör. /td-panel-7294).');
+const adminPath='/'+adminSlug;
+const adminManifest=adminPath+'/manifest.webmanifest';
+const adminWorker=adminPath+'/sw.js';
 const dir=path.resolve(process.env.DATA_DIR||path.join(root,'data')); const file=path.join(dir,'store.json');
 const pass=process.env.ADMIN_PASSWORD||''; const secret=process.env.SESSION_SECRET||randomBytes(32).toString('hex');
 const adminEnabled=pass.length>=10 && (!process.env.RENDER || (process.env.SESSION_SECRET||'').length>=24);
@@ -64,7 +70,12 @@ const maintenance=db.settings.maintenanceMode===true;
 const isAdmin=auth(req);
 if(p==='/robots.txt'||p==='/sitemap.xml'){const content=p==='/robots.txt'?robots:sitemap(db.products);res.writeHead(200,{'Content-Type':p==='/robots.txt'?'text/plain; charset=utf-8':'application/xml; charset=utf-8','Cache-Control':'no-cache'});return res.end(m==='HEAD'?undefined:content);}
 if(p==='/api/maintenance-status'&&m==='GET')return json(res,200,{active:maintenance&&!isAdmin});
-if(p==='/admin'||p==='/admin/'||p==='/admin.html'||p.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex');
+const adminPage=p===adminPath||p===adminPath+'/';
+const manifestPage=p===adminManifest||(adminPath==='/admin'&&p==='/admin.webmanifest');
+const workerPage=p===adminWorker||(adminPath==='/admin'&&p==='/admin-sw.js');
+if(adminPage||manifestPage||workerPage||p.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex, nofollow');
+// Keep admin HTML and PWA templates inaccessible as ordinary static files.
+if(adminPath!=='/admin'&&(p==='/admin'||p==='/admin/'||p.startsWith('/admin/')||p==='/admin.html'||p==='/admin.webmanifest'||p==='/admin-sw.js'))return json(res,404,{error:'Sayfa bulunamadı.'});
 if(maintenance&&!isAdmin){if(p.startsWith('/api/')&&!['/api/login','/api/login-options','/api/logout'].includes(p))return json(res,503,{error:'Mağaza geçici olarak bakımda.'},{'Retry-After':'600'});if(p==='/'||decodeURIComponent(p)==='/index.html'||p.startsWith('/urun/')){res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'600'});return res.end(m==='HEAD'?undefined:maintenancePage(db.settings.maintenanceMessage));}}
 if(mediaPattern.test(p)&&['GET','HEAD'].includes(m)){const visible=db.products.some(x=>x.active&&x.image===p);if(!visible&&!auth(req))fail('Görsel bulunamadı.',404);return await media.serve(req,res,p,visible);}
 if(p==='/health')return json(res,200,{ok:true});
@@ -87,6 +98,8 @@ if(p==='/api/settings'&&m==='PUT'){let b=await body(req);let x={brand:str(b.bran
 return json(res,404,{error:'Bulunamadı.'});}
 if(m!=='GET'&&m!=='HEAD')return json(res,405,{error:'İzin yok.'});
 const productPage=p.match(/^\/urun\/([a-z0-9-]+)\/?$/);if(productPage&&!db.products.some(x=>x.active&&x.id===productPage[1]))fail('Ürün bulunamadı.',404);
-let name=p==='/'||productPage?'index.html':p==='/admin'||p==='/admin/'?'admin.html':decodeURIComponent(p).slice(1);let publicRoot=path.join(root,'public'),target=path.resolve(publicRoot,name);if(!target.startsWith(publicRoot+path.sep))fail('İzin yok.',403);try{let s=await stat(target);if(!s.isFile())throw 0;let data=await readFile(target);if(target===path.join(publicRoot,'index.html')){if(maintenance&&!isAdmin){res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'600'});return res.end(m==='HEAD'?undefined:maintenancePage(db.settings.maintenanceMessage));}const pr=productPage?db.products.find(x=>x.id===productPage[1]):null;data=Buffer.from(storefront(data.toString(),db,pr,community.ratings()));}res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':name==='admin.html'?'no-store':name.startsWith('images/')?'public, max-age=86400':'no-cache'});res.end(m==='HEAD'?undefined:data);}catch{return json(res,404,{error:'Sayfa bulunamadı.'});}
+if(manifestPage){const manifest=JSON.parse(await readFile(path.join(root,'public','admin.webmanifest'),'utf8'));manifest.id=adminPath;manifest.start_url=adminPath;manifest.scope=adminPath;res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-store'});return res.end(m==='HEAD'?undefined:JSON.stringify(manifest));}
+if(workerPage){const worker=await readFile(path.join(root,'public','admin-sw.js'),'utf8');res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','Service-Worker-Allowed':adminPath});return res.end(m==='HEAD'?undefined:worker);}
+let name=p==='/'||productPage?'index.html':adminPage?'admin.html':decodeURIComponent(p).slice(1);let publicRoot=path.join(root,'public'),target=path.resolve(publicRoot,name);if(!target.startsWith(publicRoot+path.sep))fail('İzin yok.',403);if(['admin.html','admin.webmanifest','admin-sw.js'].some(f=>target===path.join(publicRoot,f))&&!adminPage)return json(res,404,{error:'Sayfa bulunamadı.'});try{let s=await stat(target);if(!s.isFile())throw 0;let data=await readFile(target);if(adminPage){data=Buffer.from(data.toString().replace('href="/admin.webmanifest"','href="'+adminManifest+'"'));}if(target===path.join(publicRoot,'index.html')){if(maintenance&&!isAdmin){res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'600'});return res.end(m==='HEAD'?undefined:maintenancePage(db.settings.maintenanceMessage));}const pr=productPage?db.products.find(x=>x.id===productPage[1]):null;data=Buffer.from(storefront(data.toString(),db,pr,community.ratings()));}res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':name==='admin.html'?'no-store':name.startsWith('images/')?'public, max-age=86400':'no-cache'});res.end(m==='HEAD'?undefined:data);}catch{return json(res,404,{error:'Sayfa bulunamadı.'});}
 }catch(e){if(!e.status)console.error(e);if(!res.headersSent)json(res,e.status||500,{error:e.status?e.message:'Sunucu işlemi tamamlanamadı.'});else res.end();}});
 server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('ThreeDee hazır. Depolama:',remote?'Supabase':'yerel', 'Admin:',adminEnabled?'aktif':'kapalı'));
