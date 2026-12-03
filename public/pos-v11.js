@@ -19,7 +19,7 @@ function update(){
  // Read geometry before writing presentation. Stable svh avoids mobile URL-bar resize jumps.
  const {top,travel}=metrics();const p=clamp((top-root.getBoundingClientRect().top)/travel);
  const t=clamp(p/.72);const ease=reduce.matches?(p>=.72?1:0):t*t*(3-2*t);
- card.setAttribute('transform',`translate(200 ${470-205*ease}) rotate(${-8+8*ease}) scale(${1-.07*ease})`);
+ card.setAttribute('transform',`translate(200 ${470-90*ease}) rotate(${-8+8*ease}) scale(${1-.07*ease})`);
  const state=p>=.8?2:p>=.69?1:0;
  if(state!==lastState){screens.forEach((s,i)=>{s.style.opacity=String(i===state?1:0);s.setAttribute('aria-hidden',String(i!==state));});lamp.setAttribute('fill',state===2?'#d8ff35':'#94a17a');status.textContent=['Ödeme anını görmek için aşağı kaydır','Temassız işlem yapılıyor…','Ödeme tamamlandı · Koleksiyonu keşfet'][state];next.hidden=state!==2;lastState=state;}
  glow.style.opacity=String(clamp((p-.64)*8)*.7);bar.style.transform=`scaleX(${p})`;
