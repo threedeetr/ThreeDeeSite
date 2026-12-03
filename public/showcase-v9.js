@@ -15,15 +15,15 @@ export function mountShowcase(products,onOpen){
  function make(i,r){const p=rows[i],b=document.createElement('button'),face=document.createElement('span'),img=document.createElement('img');b.type='button';b.className='showcase-slot';b.dataset.product=p.id;b.setAttribute('aria-label',p.name+' — ürünü incele');role(b,r);face.className='showcase-face';img.alt=p.name;img.draggable=false;const fit=()=>img.classList.toggle('landscape',img.naturalWidth>img.naturalHeight);img.addEventListener('load',fit);img.src=p.image;if(img.complete)fit();face.append(img);b.append(face);b.addEventListener('click',()=>{if(Date.now()<suppressUntil)return;if(typeof onOpen==='function')onOpen(p);});stage.append(b);return b;}
  function remove(node,direction){node.tabIndex=-1;node.disabled=true;node.setAttribute('aria-hidden','true');role(node,direction);if(motion.matches){node.remove();return;}const id=setTimeout(()=>{node.remove();removals.delete(id)},680);removals.add(id);}
  function newSlot(i,r,from){const b=make(i,from);if(from!==r){b.getBoundingClientRect();role(b,r);}return b;}
- function update(){label.textContent=`${String(index+1).padStart(2,'0')} / ${rows[index].name.toLocaleUpperCase('tr-TR')}`;for(let i=0;i<dots.children.length;i++)dots.children[i].classList.toggle('active',i===index);}
+ function update(){label.textContent=rows[index].name.toLocaleUpperCase('tr-TR');for(let i=0;i<dots.children.length;i++)dots.children[i].classList.toggle('active',i===index);}
  function step(dir){if(n<2||disposed)return;const nextIndex=wrap(index+dir,n);if(n===2){const old=slots;slots=[];old.forEach(b=>remove(b,dir>0?'out-left':'out-right'));slots=[newSlot(nextIndex,'center',dir>0?'out-right':'out-left'),newSlot(wrap(nextIndex+1,n),'right','out-right')];}else if(dir>0){remove(slots.shift(),'out-left');role(slots[0],'left');role(slots[1],'center');slots.push(newSlot(wrap(nextIndex+1,n),'right','out-right'));}else{remove(slots.pop(),'out-right');role(slots[1],'right');role(slots[0],'center');slots.unshift(newSlot(wrap(nextIndex-1,n),'left','out-left'));}index=nextIndex;update();}
  function tick(){if(!paused&&!document.hidden&&visible&&!hover&&!art.querySelector(':focus-visible')&&!document.querySelector('dialog[open]')&&!down)step(1);}
  function restart(){clearInterval(timer);if(n>1&&!paused)timer=setInterval(tick,5500);}
  function paintPause(){pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-pressed',String(paused));pause.setAttribute('aria-label',paused?'Otomatik geçişi başlat':'Otomatik geçişi durdur');}
  stage.replaceChildren();dots.replaceChildren();prev.hidden=next.hidden=controls.hidden=n<2;
- if(!n){const p=document.createElement('p');p.className='showcase-empty';p.textContent='Henüz vitrinde kartlık yok.';stage.append(p);label.textContent='THE CARD COLLECTION';return;}
+ if(!n){const p=document.createElement('p');p.className='showcase-empty';p.textContent='Henüz vitrinde kartlık yok.';stage.append(p);label.textContent='Kartlık koleksiyonu';return;}
  if(n>=3)slots=[make(n-1,'left'),make(0,'center'),make(1,'right')];else if(n===2)slots=[make(0,'center'),make(1,'right')];else slots=[make(0,'center')];
- // Limit visual pagination for unusually large catalogues; label still shows exact product index.
+ // Limit visual pagination for unusually large catalogues; label shows the product name.
  if(n<=15){for(let i=0;i<n;i++){const d=document.createElement('span');d.className='showcase-dot';dots.append(d);}}
  update();paintPause();restart();
  listen(prev,'click',()=>{step(-1);restart()});listen(next,'click',()=>{step(1);restart()});listen(pause,'click',()=>{paused=!paused;paintPause();restart()});
