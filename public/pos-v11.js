@@ -13,6 +13,18 @@ const screens=['ready','processing','success'].map(k=>root.querySelector('#'+k+'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 let pending=false,lastState=-1;
+// Select once per page load; scrolling never changes the selected product.
+export function choosePaymentProduct(products,settings={},random=Math.random){
+ const visible=products.filter(p=>p.active&&p.image);
+ return visible.find(p=>p.id===settings.posProductId)||visible[Math.floor(random()*visible.length)]||null;
+}
+export function setPaymentProduct(products,settings){
+ const product=choosePaymentProduct(products,settings);
+ const image=root.querySelector('#posProductImage');
+ if(product){image.setAttribute('href',product.image);root.querySelector('.pos-canvas svg').setAttribute('aria-label','POS cihazı ve '+product.name+' kartlığı');}
+ else {image.removeAttribute('href');root.querySelector('.pos-canvas svg').setAttribute('aria-label','POS cihazı ve örnek boş kartlık');}
+ return product;
+}
 function metrics(){const top=parseFloat(getComputedStyle(stage).top)||0;return {top,travel:Math.max(1,root.offsetHeight-stage.offsetHeight)};}
 function update(){
  pending=false;
