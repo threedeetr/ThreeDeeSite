@@ -4,3 +4,7 @@ export async function sendResetMail(email,token){
  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','User-Agent':'ThreeDee/14'},body:JSON.stringify({from:process.env.RESET_FROM,to:[email],subject:'ThreeDee — Şifre sıfırlama',text:`Şifreni yenilemek için bu bağlantıyı aç:\n${url}\nBağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir. Bu isteği sen yapmadıysan e-postayı yok say.`}),signal:AbortSignal.timeout(10000)});
  if(!r.ok)throw Error('E-posta sağlayıcısı HTTP '+r.status);
 }
+export async function sendVerifyMail(email,token){
+ const url='https://threedee.site/#verify='+encodeURIComponent(token);
+ const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','User-Agent':'ThreeDee/20'},body:JSON.stringify({from:process.env.RESET_FROM,to:[email],subject:'ThreeDee — E-posta doğrulama',text:`E-posta adresini doğrulamak için bağlantıyı aç:\n${url}\nBağlantı 24 saat geçerli ve tek kullanımlıktır. Hesap açmadıysan yok say.`}),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('E-posta sağlayıcısı HTTP '+r.status);
+}
