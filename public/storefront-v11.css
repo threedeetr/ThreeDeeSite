@@ -1,0 +1,35 @@
+/* V11: fixed-frame, scroll-driven payment introduction and compact storefront. */
+:root{--pos-nav:76px;--pos-travel:340px;--pos-height:clamp(180px,calc(100svh - var(--pos-nav)),740px)}
+html{scroll-padding-top:calc(var(--pos-nav) + 12px)}
+/* A rotated marquee used to make the document wider than the mobile viewport. Clip on the marquee only, not on the sticky scene's ancestors. */
+.ticker{transform:none;width:100%;overflow:hidden;padding:11px 0}
+.pay-runway{position:relative;height:calc(var(--pos-height) + var(--pos-travel));background:var(--bg);overflow-anchor:none}
+.pay-stage{position:sticky;top:var(--pos-nav);height:var(--pos-height);display:grid;grid-template-rows:minmax(0,1fr) auto;isolation:isolate;overflow:hidden;overflow:clip;padding:8px 12px 10px;background:radial-gradient(ellipse at 50% 46%,#22271a 0%,#141610 37%,#10100f 73%)}
+.pay-stage::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse at center,black,transparent 70%);pointer-events:none}
+.pay-stage .scene{min-height:0;min-width:0;position:relative;display:grid;place-items:center;container-type:size}
+.pos-canvas{position:relative;aspect-ratio:400/590;height:auto;width:min(100cqw,67.7966cqh,460px);max-width:100%;max-height:100%}
+.pos-canvas>svg{display:block;width:100%;height:100%;overflow:visible;user-select:none;pointer-events:none}
+.pay-stage .scroll-btn{position:absolute;left:50%;top:59.5%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;border:1px solid #d8ff3570;background:#171c11;color:var(--lime);display:grid;place-items:center;z-index:3;animation:pos-hint 1.8s ease-in-out infinite;padding:0}
+.pay-stage .scroll-btn svg{width:21px;height:21px}.pay-stage .scroll-btn:disabled{visibility:hidden}
+@keyframes pos-hint{50%{transform:translate(-50%,-38%);box-shadow:0 0 20px #d8ff3525}}
+.stage-caption{text-align:center;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;flex-direction:column;padding:2px 0 0}
+.stage-caption p{font-size:12px;margin:0;color:#d6d7ca;line-height:1.35;min-height:17px}
+.progress{width:96px;height:3px;border-radius:10px;background:#373a30;overflow:hidden}.progress b{display:block;background:var(--lime);height:100%;width:100%;transform-origin:left;transform:scaleX(0)}
+.pos-demo{font-size:10px;color:var(--muted);line-height:1.3}
+#successScreen,#processingScreen,#tapGlow{opacity:0}#readyScreen,#processingScreen,#successScreen{transition:opacity .15s}#paymentCard{pointer-events:none}
+/* Compact spacing, preserve the original content and theme. */
+.hero{padding:28px 5vw 36px;min-height:0;gap:3vw;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.hero h1{margin:0 0 16px}.hero-copy{min-width:0}.hero-copy p{margin:0;line-height:1.5}.hero-actions{margin:20px 0 16px;gap:12px}.hero-note{margin-top:14px;line-height:1.5}.hero-art{height:clamp(300px,35vw,465px)}
+.collection{padding:42px 5vw}.section-heading h2,.about h2{margin:0 0 12px}.section-heading p{margin:0 0 12px}.filters{padding:12px 0}.count{margin:12px 0}.about{padding:28px 5vw;gap:22px}.about p{margin:0 0 12px}#siteReviews h2{margin:0 0 10px}#siteReviews>p{margin:0 0 12px}.product-info h3,.product-info small{overflow-wrap:anywhere}.product-bottom{margin-top:10px}.product-art>button.view{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}.product-art img{height:auto;width:auto;max-height:100%;max-width:82%}.product-presence{overflow-wrap:anywhere}.nav-brand-live{min-width:0}.nav .brand{min-width:0}.nav #brand{min-width:0}.toast{pointer-events:none;bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media(min-width:601px) and (max-width:850px){.hero{grid-template-columns:minmax(0,1fr);gap:22px}.hero-art{height:clamp(320px,65vw,420px)}.hero h1{font-size:clamp(48px,10vw,86px)}}
+@media(max-width:600px){:root{--pos-nav:62px;--pos-travel:300px}.pay-stage{padding:6px 8px 10px}.pay-stage .scroll-btn{width:39px;height:39px}.stage-caption{padding-bottom:60px}.hero{grid-template-columns:minmax(0,1fr);padding:24px 5vw 24px;gap:18px}.hero h1{font-size:clamp(40px,10.5vw,58px);margin-bottom:14px;overflow-wrap:anywhere}.hero-art{height:clamp(275px,76vw,390px)}.hero-note{margin-top:12px}.hero-actions{margin:18px 0 12px}.collection{padding:30px 5vw}.about{padding:24px 5vw;gap:8px}.section-heading h2,.about h2{margin-bottom:10px}.filters{padding:10px 0}.products{gap:10px}.product-bottom{gap:6px}.product-info{min-width:0}.product-art>button.view{padding:12px}.showcase-bottom{gap:6px}.showcase-controls{gap:5px}.showcase-dots{gap:3px}.showcase-dot{width:4px}.showcase-dot.active{width:10px}.showcase-arrow{width:38px;height:38px}.nav-action span{display:none}.nav-actions{gap:6px}.nav-brand-live{flex:1}.nav-brand-live .brand-logo{width:29px;height:29px}.nav .brand{font-size:clamp(18px,5.4vw,22px)}body>footer{padding:12px 158px 12px 5vw;min-height:72px;gap:4px}.support-toggle{max-width:calc(100vw - 28px)}}
+@media(max-height:440px){:root{--pos-travel:220px}.stage-caption{padding-bottom:0}.pay-stage{padding:3px 8px}.pos-demo{font-size:9px}.stage-caption{gap:3px}.pay-stage .scroll-btn{width:30px;height:30px}.pay-stage .scroll-btn svg{width:16px;height:16px}}
+@media(prefers-reduced-motion:reduce){.pay-stage .scroll-btn{animation:none}}
+/* Keep the tap target fixed; animate the arrow icon, not the button. */
+.pay-stage .scroll-btn{animation:none}.pay-stage .scroll-btn svg{animation:pos-arrow 1.8s ease-in-out infinite}@keyframes pos-arrow{50%{transform:translateY(3px)}}
+.pos-continue{position:absolute;left:50%;top:82%;transform:translate(-50%,-50%);background:#171b12;border:1px solid #d8ff3570;border-radius:30px;color:var(--lime);font-size:13px;font-weight:800;padding:10px 15px;white-space:nowrap;z-index:3;min-height:40px}.pos-continue span{margin-left:5px}
+@media(max-width:600px) and (min-height:441px){.stage-caption{padding-bottom:80px}}
+@media(max-height:440px){.pos-continue{font-size:10px;min-height:30px;padding:5px 8px;top:85%}.stage-caption{padding-right:145px;padding-left:12px}}
+@media(prefers-reduced-motion:reduce){.pay-stage .scroll-btn svg{animation:none}}
+/* Avoid hiding carousel controls behind the floating order button on small screens. */
+@media(max-width:600px){.showcase-bottom{inset:10px 14px 10px;align-items:flex-end;pointer-events:none}.showcase-controls{position:absolute;top:0;right:0;pointer-events:auto}.showcase-bottom #showcaseLabel{max-width:90%}.product-rating{font-size:11px;line-height:1.35;margin:5px 0}.product-info h3{line-height:1.15}.product-bottom{margin-top:8px}}
