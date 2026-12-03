@@ -35,3 +35,8 @@ dialog[open]{overscroll-behavior:contain;touch-action:pan-y pinch-zoom;max-heigh
 @keyframes presence-pulse{50%{opacity:.45}}
 @media(max-width:1050px){.nav nav{gap:12px}}
 @media(max-width:600px){.nav-brand-live{flex:1}.nav-brand-live .brand-logo{width:29px;height:29px}.site-presence{font-size:10px}.product-presence{font-size:10px;padding:6px 8px;min-height:27px}}
+
+/* V17 — product detail photo: same rounded, raised card finish as the collection. */
+#detail .detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#detail .detail-grid>img{width:auto;height:auto;max-width:88%;max-height:410px;justify-self:center;align-self:center;aspect-ratio:auto;object-fit:contain;border-radius:12px;box-shadow:5px 7px 0 #0009,0 16px 24px #0007;outline:1px solid #ffffff12;display:block;margin:8px auto 18px}
+@media(max-width:450px){#detail .detail-grid{grid-template-columns:minmax(0,1fr)}#detail .detail-grid>img{max-height:260px;max-width:88%;border-radius:10px;margin:6px auto 16px}}
