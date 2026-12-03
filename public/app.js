@@ -3,7 +3,7 @@ import {track,mountReviews,loadRatings,ratingLabel} from './community-v7.js?v=8'
 import {startPresence,setViewedProduct,paintPresence} from './presence-v8.js';
 import {api as customerApi} from './support-common.js';
 import {openModal,closeModal} from './modal.js';
-import {setPaymentProduct} from './pos-v11.js?v=18';
+import {setPaymentProduct} from './pos-v11.js?v=19';
 const $=s=>document.querySelector(s);
 // Public labels only: keep saved categories and custom settings unchanged.
 const translatedCategories=new Map(Object.entries({gaming:'Oyun',minimal:'Sade',minimalist:'Sade',all:'Tümü',humor:'Mizah',featured:'Öne çıkanlar',new:'Yeni gelenler'}));

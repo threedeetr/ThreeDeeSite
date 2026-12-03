@@ -18,21 +18,38 @@ export function choosePaymentProduct(products,settings={},random=Math.random){
  const visible=products.filter(p=>p.active&&p.image);
  return visible.find(p=>p.id===settings.posProductId)||visible[Math.floor(random()*visible.length)]||null;
 }
+let imageGeneration=0,clearImageListeners=()=>{};
 export function setPaymentProduct(products,settings){
  const product=choosePaymentProduct(products,settings);
  const image=root.querySelector('#posProductImage');
+ const fallback=root.querySelector('#posFallback');
  const svg=root.querySelector('.pos-canvas svg');
- // No hard-coded artwork: keep the neutral card face until the actual SVG image loads.
+ const generation=++imageGeneration;
+ clearImageListeners();
+ // Keep the local artwork visible until the actual product has loaded.
  image.setAttribute('visibility','hidden');
+ fallback.setAttribute('visibility','visible');
  image.removeAttribute('href');
- svg.setAttribute('aria-label','POS cihazı ve örnek boş kartlık');
+ svg.setAttribute('aria-label','POS cihazı ve Yetersiz Bakiye kartlığı');
  if(product){
-  const ready=()=>{cleanup();image.setAttribute('visibility','visible');svg.setAttribute('aria-label','POS cihazı ve '+product.name+' kartlığı');};
-  const failed=()=>{cleanup();image.removeAttribute('href');};
-  const cleanup=()=>{image.removeEventListener('load',ready);image.removeEventListener('error',failed);};
-  image.addEventListener('load',ready);
-  image.addEventListener('error',failed);
-  image.setAttribute('href',product.image);
+  const probe=new Image();
+  probe.onload=()=>{
+   if(generation!==imageGeneration)return;
+   const landscape=probe.naturalWidth>probe.naturalHeight;
+   // Rotate horizontal artwork without distorting its aspect ratio.
+   image.setAttribute('x',landscape?'-84':'-56');
+   image.setAttribute('y',landscape?'-56':'-84');
+   image.setAttribute('width',landscape?'168':'112');
+   image.setAttribute('height',landscape?'112':'168');
+   image.setAttribute('transform',landscape?'rotate(90)':'');
+   const ready=()=>{if(generation!==imageGeneration)return;cleanup();image.setAttribute('visibility','visible');fallback.setAttribute('visibility','hidden');svg.setAttribute('aria-label','POS cihazı ve '+product.name+' kartlığı');};
+   const failed=()=>{if(generation!==imageGeneration)return;cleanup();image.removeAttribute('href');};
+   const cleanup=()=>{image.removeEventListener('load',ready);image.removeEventListener('error',failed);};
+   clearImageListeners=cleanup;
+   image.addEventListener('load',ready);image.addEventListener('error',failed);
+   image.setAttribute('href',product.image);
+  };
+  probe.src=product.image;
  }
  return product;
 }
