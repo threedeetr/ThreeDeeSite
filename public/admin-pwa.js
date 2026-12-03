@@ -7,7 +7,8 @@ function hint(t){help.textContent=t;help.hidden=!t;}
 async function api(name,method='GET',data){const r=await fetch('/api/push/'+name,{method,cache:'no-store',credentials:'same-origin',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||'Bildirim işlemi başarısız.');return d;}
 function bytes(key){return Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));}
 function ui(){enable.disabled=busy||!loggedIn||!supported||!config||active||Notification.permission==='denied';disable.hidden=!active;test.hidden=!active;disable.disabled=test.disabled=busy;}
-function registration(){if(!regPromise){regPromise=navigator.serviceWorker.register('/admin-sw.js',{scope:'/admin',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).catch(e=>{regPromise=null;throw e;});}return regPromise;}
+const adminPath=location.pathname.replace(/\/+$/,'');
+function registration(){if(!regPromise){regPromise=navigator.serviceWorker.register(adminPath+'/sw.js',{scope:adminPath,updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).catch(e=>{regPromise=null;throw e;});}return regPromise;}
 // Register on the login screen too, so install works before login.
 if(window.isSecureContext&&'serviceWorker' in navigator)registration().catch(()=>{});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
