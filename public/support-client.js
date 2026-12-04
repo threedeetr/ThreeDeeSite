@@ -1,7 +1,7 @@
 import {downloadLegal} from './legal-receipt-v37.js';
 import {openModal,closeModal} from './modal.js';
 import {$,api,showMessages,readAttachment,node} from './support-common.js';
-import {setMemberFavorites,getFavorites,getGuestFavorites,openProduct,toggle as toggleFavorite} from './app.js?v=38';
+import {setMemberFavorites,getFavorites,getGuestFavorites,openProduct,toggle as toggleFavorite} from './app.js?v=40';
 let membershipRevision='',membershipEpoch=0;
 let user=null,register=false,busy=false,epoch=0,accountData=null,entry='account',tab='profile',resetToken='';
 const panel=$('#supportPanel'),accountPanel=$('#accountPanel'),toggle=$('#supportToggle'),form=$('#customerAuth'),error=$('#supportError'),account=$('#accountToggle'),accountError=$('#accountError');

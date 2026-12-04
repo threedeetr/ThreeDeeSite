@@ -1,6 +1,6 @@
 import {node,readAttachment} from './support-common.js';
 import {closeModal} from './modal.js';
-import {analyticsEnabled} from './cookie-v38.js?v=38';
+import {analyticsEnabled} from './cookie-v38.js?v=40';
 let ratings={};let visitor=null;
 export function visitorId(){if(!analyticsEnabled()){visitor=null;return null;}if(visitor)return visitor;try{visitor=localStorage.getItem('td-visitor-v7');if(!/^[-a-f0-9]{36}$/.test(visitor||'')){visitor=crypto.randomUUID();localStorage.setItem('td-visitor-v7',visitor);}}catch{visitor=crypto.randomUUID();}return visitor;}
 document.addEventListener('td-cookie-choice',()=>{if(!analyticsEnabled())visitor=null;else track('visit');});
