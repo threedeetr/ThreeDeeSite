@@ -65,10 +65,10 @@ function update(){
  glow.style.opacity=String(clamp((p-.64)*8)*.7);bar.style.transform=`scaleX(${p})`;
  arrow.style.opacity=String(1-clamp(p/.18));arrow.disabled=p>.14;
 }
-function schedule(){if(!pending){pending=true;requestAnimationFrame(update);}}
+function schedule(){if(document.body.classList.contains('td-product-page')||document.body.classList.contains('td-account-page'))return;if(!pending){pending=true;requestAnimationFrame(update);}}
 function measureHeader(){const h=Math.ceil(nav.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--pos-nav',`${h}px`);schedule();}
 if('ResizeObserver' in window)new ResizeObserver(measureHeader).observe(nav);
 addEventListener('scroll',schedule,{passive:true});addEventListener('resize',measureHeader,{passive:true});addEventListener('pageshow',schedule);reduce.addEventListener('change',schedule);
 arrow.addEventListener('click',()=>{const {top,travel}=metrics();window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top-top+travel*.86,behavior:reduce.matches?'instant':'smooth'});});
 next.addEventListener('click',()=>document.querySelector('#hero').scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'start'}));
-measureHeader();update();
+measureHeader();if(!document.body.classList.contains('td-product-page')&&!document.body.classList.contains('td-account-page'))update();

@@ -1,4 +1,4 @@
-import {adminPayment} from './payment-v45.js';
+import {adminPayment} from './payment-v45.js?v=47';
 import {downloadLegal} from './legal-receipt-v37.js';
 import {api,node} from './support-common.js';
 const $=s=>document.querySelector(s),target=$('#webOrderList'),status=$('#webOrderStatus');let orders=[],enabled=false,epoch=0,expandedV46=new Set();const archiveFilter=node('label','order-archive-filter');const archive=node('input');archive.type='checkbox';archiveFilter.append(archive,document.createTextNode(' Arşivlenenleri göster'));$('#webOrderFilter').after(archiveFilter);archive.onchange=()=>render();
