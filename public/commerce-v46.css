@@ -32,3 +32,11 @@ body.td-product-page main>section:not(.seo-product){display:none!important}.td-p
 #detail .v46-actions button{flex:1 1 120px;min-width:0;white-space:normal}
 #detail .product-reviews{margin-top:24px}
 @media(max-width:850px){#detail .detail-grid{grid-template-columns:minmax(0,1fr)}#detail .v46-gallery>img,.v46-product-page .v46-gallery>img{height:clamp(180px,62vw,270px);max-height:270px}#detail .v46-buy .primary,.v46-product-page .v46-buy .primary{font-size:14px}}
+
+/* V49 — the card photo, not the gallery background, gets the raised finish. */
+#detail .v46-gallery,.v46-product-page .v46-gallery{background:transparent;border:0;border-radius:0;box-shadow:none;padding:8px 10px 12px;overflow:visible}
+#detail .v46-gallery>img,.v46-product-page .v46-gallery>img{width:auto;height:auto;max-width:100%;max-height:340px;object-fit:contain;border-radius:12px;box-shadow:2px 3px 0 #0008,0 6px 12px #0004;outline:1px solid #ffffff0d;display:block}
+/* Inside the native dialog's top layer; fixed relative to the viewport, not its scrolling content. */
+#detailCartToast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);width:max-content;max-width:calc(100vw - 36px);box-sizing:border-box;padding:12px 18px;border-radius:9px;background:var(--lime);color:#10110f;font-size:14px;font-weight:800;text-align:center;line-height:1.35;box-shadow:0 4px 16px #0006;z-index:10;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility .18s;overflow-wrap:anywhere}
+#detailCartToast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media(max-width:850px){#detail .v46-gallery>img,.v46-product-page .v46-gallery>img{max-height:clamp(180px,62vw,270px);border-radius:10px}}
