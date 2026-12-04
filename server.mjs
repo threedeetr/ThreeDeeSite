@@ -93,7 +93,7 @@ if(mediaPattern.test(p)&&['GET','HEAD'].includes(m)){const visible=db.products.s
 if(p==='/health')return json(res,200,{ok:true});
 if(p.startsWith('/api/')){
 if(!['GET','HEAD'].includes(m)){if(req.headers['sec-fetch-site']==='cross-site')fail('İstek reddedildi.',403);if(req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.headers.host)fail('İstek reddedildi.',403);}if(!String(req.headers['content-type']||'').includes('application/json'))fail('JSON gerekli.',415);}
-if(m==='POST'&&['/api/community/event','/api/community/presence'].includes(p)&&!analyticsAllowed(db,req))return json(res,403,{error:'Analitik izni gerekli.'});
+if(m==='POST'&&p==='/api/community/event'&&!analyticsAllowed(db,req))return json(res,403,{error:'Analitik izni gerekli.'});
 if(await community(req,res,p,m))return;
 if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
