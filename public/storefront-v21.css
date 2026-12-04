@@ -11,3 +11,19 @@
  .support-toggle{bottom:calc(var(--mobile-nav-h) + 12px + env(safe-area-inset-bottom,0px));right:14px;z-index:60}
 }
 @media(max-height:480px) and (max-width:850px){.support-toggle{bottom:calc(var(--mobile-nav-h) + 7px + env(safe-area-inset-bottom,0px))}}
+
+/* V32 — mobile storefront header only. Keep desktop and account handlers unchanged. */
+@media (max-width:850px){
+ body>header.nav:has(>.nav-brand-live){column-gap:8px}
+ body>header.nav>.nav-brand-live{display:contents}
+ body>header.nav>.nav-brand-live>.brand{order:0;flex:1 1 0;min-width:0;max-width:100%;gap:7px}
+ body>header.nav>.nav-brand-live>.brand .brand-logo{flex:none}
+ body>header.nav>.nav-actions{order:1;flex:0 0 auto;margin-left:0}
+ body>header.nav>.nav-actions>#accountToggle{display:none}
+ body>header.nav>.nav-actions:has(>#favorites[hidden]){display:none}
+ body>header.nav>.nav-actions>#favorites{padding:7px 10px;min-height:38px;white-space:nowrap}
+ body>header.nav>.nav-actions>#favorites span{display:none}
+ body>header.nav>.nav-brand-live>.site-presence{order:2;margin-left:auto;flex:0 1 auto;min-width:0;max-width:36%;padding-left:0;font-size:11px;justify-content:flex-end;text-align:right;white-space:normal}
+ body>header.nav>.nav-brand-live>.site-presence>#sitePresenceText{overflow-wrap:anywhere}
+ body>header.nav>.campaign-banner{order:3}
+}
