@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10100f">
+  <meta name="description" content="ThreeDee özel kartlık tasarım sayfası">
+  <title>ThreeDee | Kendi kartlığını tasarla</title>
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/customizer-v26.css?v=26">
+  <link rel="icon" href="/images/brand-icon.png">
+  <script type="module" src="/customizer-v26.js?v=26"></script>
+</head>
+<body class="designer-page">
+  <header class="nav designer-nav">
+    <a class="brand" href="/"><img class="brand-logo" src="/images/brand-logo.webp" alt="ThreeDee logosu"><span>ThreeDee</span><i>.</i></a>
+    <nav>
+      <a href="/">Mağazaya dön</a>
+      <a href="#designerForm">Tasarımı gönder</a>
+    </nav>
+  </header>
+
+  <main class="designer-main">
+    <section class="designer-hero">
+      <div>
+        <p class="designer-eyebrow">ÖZEL TASARIM / KENDİN OLUŞTUR</p>
+        <h1>Kartlığını <em>kendin çiz.</em></h1>
+        <p>İster parmağınla, ister fareyle çiz. İstersen görsel yükle. Sistem tasarımını 0.4 nozzle baskıya daha uygun hale getirip admine gönderir.</p>
+        <div class="designer-info-chips">
+          <span>2:3 kartlık şablonu</span>
+          <span>En fazla 4 renk</span>
+          <span>0.4 nozzle uyum modu</span>
+        </div>
+      </div>
+      <aside class="designer-help-card">
+        <h2>Nasıl çalışır?</h2>
+        <ol>
+          <li>Şablon üzerinde çiz veya bir görsel yükle.</li>
+          <li>Renkleri seç, kalınlığı ayarla.</li>
+          <li>“Baskıya uygun hale getir” ile tasarımı sadeleştir.</li>
+          <li>Bilgilerini girip tasarımı admine gönder.</li>
+        </ol>
+        <small>Not: İnce detaylar otomatik olarak kalınlaştırılıp sadeleştirilebilir.</small>
+      </aside>
+    </section>
+
+    <section class="designer-layout">
+      <div class="designer-panel tools-panel">
+        <div class="tool-section">
+          <h2>Araçlar</h2>
+          <div class="tool-row">
+            <button type="button" class="tool-btn active" data-tool="pen">Kalem</button>
+            <button type="button" class="tool-btn" data-tool="eraser">Silgi</button>
+            <button type="button" class="tool-btn" data-tool="fill">Boyama</button>
+          </div>
+        </div>
+
+        <div class="tool-section">
+          <h2>Kalınlık</h2>
+          <div class="brush-list" id="brushSizes">
+            <button type="button" class="brush-btn active" data-size="10">0.4 mm çizgi</button>
+            <button type="button" class="brush-btn" data-size="16">Kalın</button>
+            <button type="button" class="brush-btn" data-size="24">Daha kalın</button>
+          </div>
+        </div>
+
+        <div class="tool-section">
+          <h2>Renk paleti</h2>
+          <p class="palette-note">En fazla 4 renk kullan. Baskı uyumu için sade renkler önerilir.</p>
+          <div class="palette-grid" id="paletteGrid"></div>
+          <div class="palette-editor" id="paletteEditor"></div>
+        </div>
+
+        <div class="tool-section">
+          <h2>Görsel yükle</h2>
+          <label class="upload-box">
+            <input type="file" id="imageUpload" accept="image/png,image/jpeg,image/webp">
+            <span>Görsel seç</span>
+            <small>PNG, JPG veya WEBP · Sistem şablona yerleştirir</small>
+          </label>
+          <div class="upload-actions">
+            <button type="button" class="mini" id="fitImage">Şablona oturt</button>
+            <button type="button" class="mini" id="processImage">Baskıya uygun hale getir</button>
+          </div>
+        </div>
+
+        <div class="tool-section utility-actions">
+          <button type="button" class="mini" id="undoBtn">Geri al</button>
+          <button type="button" class="mini" id="redoBtn">İleri al</button>
+          <button type="button" class="mini" id="clearBtn">Temizle</button>
+        </div>
+      </div>
+
+      <div class="designer-panel canvas-panel">
+        <div class="canvas-top">
+          <div>
+            <h2>Kartlık şablonu</h2>
+            <p>Çizim alanı 2:3 oranındadır. Köşeler baskı önizlemesi için yuvarlatılmıştır.</p>
+          </div>
+          <div class="design-actions">
+            <button type="button" class="mini" id="downloadBtn">PNG indir</button>
+            <button type="button" class="primary" id="applyPrintMode">0.4 nozzle uyumlaştır</button>
+          </div>
+        </div>
+        <div class="canvas-stage">
+          <div class="card-shell">
+            <canvas id="designerCanvas" width="600" height="900" aria-label="Kartlık çizim alanı"></canvas>
+          </div>
+          <div class="canvas-status">
+            <span id="statusText">Hazır.</span>
+            <span id="paletteStatus">4 renk modu açık.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="designer-panel preview-panel">
+        <h2>İşlenmiş önizleme</h2>
+        <p>Admin paneline gidecek önizleme aşağıda görünür.</p>
+        <div class="preview-card"><img id="processedPreview" alt="İşlenmiş tasarım önizlemesi"></div>
+        <div class="preview-meta">
+          <div><strong>Mod:</strong> 0.4 nozzle uyumlu</div>
+          <div><strong>Renk sayısı:</strong> <span id="previewColorCount">4</span></div>
+          <div><strong>Şablon:</strong> Dikey kartlık</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="designer-panel designer-form" id="designerForm">
+      <div class="form-copy">
+        <h2>Tasarımı admine gönder</h2>
+        <p>Admin bu tasarımı özel siparişler ekranında görecek. Tasarımına not ekleyebilir ve durumunu yönetebilir.</p>
+      </div>
+      <form id="submitForm">
+        <div class="form-grid-2">
+          <label>Ad soyad<input name="name" maxlength="80" required></label>
+          <label>E-posta<input name="email" type="email" maxlength="254" required></label>
+          <label>Telefon<input name="phone" maxlength="30"></label>
+          <label>İstenen renk / detay<input name="title" maxlength="120" placeholder="Örn. Kedi temalı siyah-sarı kartlık"></label>
+        </div>
+        <label>Notun<textarea name="note" rows="4" maxlength="1200" placeholder="Nasıl görünmesini istediğini yazabilirsin."></textarea></label>
+        <div class="submit-row">
+          <small>Gönderilen tasarım: çizim + baskıya uygun hale getirilmiş önizleme + seçilen palet</small>
+          <button class="primary">Tasarımı Gönder</button>
+        </div>
+        <p id="submitStatus" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
