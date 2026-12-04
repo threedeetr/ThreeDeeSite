@@ -1,3 +1,4 @@
+import {bankSettings,validateBank} from './payment-v45.mjs';
 import {legalState,validateLegal,legalPublic,legalToken,orderLegal,legalHtml,membershipAcceptance,analyticsAllowed,paths as legalPaths} from './legal-v37.mjs';
 import {quoteCart} from './commerce-v35.mjs';
 import {createCampaignHandler,publicCatalogue} from './campaigns-v25.mjs';
@@ -10,7 +11,7 @@ import seed from './seed.mjs';
 import {sitemap,robots,storefront,maintenancePage} from './seo-v21.mjs';
 import {createMedia,mediaPattern} from './media-v20.mjs';
 import {matchCode} from './totp-v20.mjs';
-import {sendResetMail,resetMailReady,sendVerifyMail} from './account-mail-v14.mjs';
+import {sendResetMail,resetMailReady,sendVerifyMail,sendPaymentMail} from './account-mail-v14.mjs';
 import {createSupport} from './support.mjs';
 import {createPush} from './push.mjs';
 import {createFiles} from './files-v7.mjs';
@@ -60,7 +61,7 @@ const media=createMedia({sb,key,headers,dir,fail});
 let community;
 const files=createFiles({load:loadV7,save:saveV7,fail});
 const supportFile=path.join(dir,'support-v2.json');
-const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,quoteCart:b=>quoteCart(db,b,fail),orderLegal:(b,q,u,ship)=>orderLegal(db,b,q,u,ship,fail),membershipAcceptance:b=>membershipAcceptance(db,b,fail),sendResetMail,resetMailReady,sendVerifyMail,removeReviews:uid=>community.removeUserReviews(uid),onCustomerMessage:push.notifyMessage,
+const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,quoteCart:b=>quoteCart(db,b,fail),orderLegal:(b,q,u,ship)=>orderLegal(db,b,q,u,ship,fail),membershipAcceptance:b=>membershipAcceptance(db,b,fail),sendResetMail,resetMailReady,sendVerifyMail,sendPaymentMail,removeReviews:uid=>community.removeUserReviews(uid),onCustomerMessage:push.notifyMessage,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
 });
@@ -105,6 +106,8 @@ if(p==='/api/custom-designs/public'&&m==='POST'){if(!support.customer(req))fail(
 if(p==='/api/login'&&m==='POST'){if(!adminEnabled)fail('Admin ortam değişkenleri ayarlanmamış.',503);const ip=req.socket.remoteAddress||'unknown';let a=attempts.get(ip)||{count:0,until:Date.now()+600000};if(a.until<Date.now())a={count:0,until:Date.now()+600000};if(a.count>=8)fail('Çok fazla giriş denemesi. 10 dakika sonra tekrar dene.',429);let b=await body(req);if(!safe(hmac(String(b.password||'')),hmac(pass))){a.count++;attempts.set(ip,a);fail('Şifre yanlış.',401);}if(totpSecret&&!(await consumeTotp(b.otp))){a.count++;attempts.set(ip,a);fail('Doğrulama kodu yanlış veya kullanılmış.',401);}attempts.delete(ip);let token=(Date.now()+8*3600000)+'.'+randomBytes(12).toString('hex');return json(res,200,{ok:true},{'Set-Cookie':cookie(req,token+'.'+hmac(token+(totpSecret?'.'+totpSecret:'')),28800)});}
 if(p==='/api/logout'&&m==='POST')return json(res,200,{ok:true},{'Set-Cookie':cookie(req,'',0)});
 if(!auth(req))fail('Giriş yapmalısın.',401);
+if(p==='/api/admin/payment'&&m==='GET')return json(res,200,bankSettings(db));
+if(p==='/api/admin/payment'&&m==='PUT'){const next=validateBank(await body(req),fail);await mutate(d=>{d.paymentV45=next;});return json(res,200,bankSettings(db));}
 if(p==='/api/admin/legal'&&m==='GET')return json(res,200,legalState(db));
 if(p==='/api/admin/legal'&&m==='PUT'){const next=validateLegal(await body(req),fail);await mutate(d=>{d.legalV37=next;});return json(res,200,legalState(db));}
 if(await campaignHandler(req,res,p,m))return;

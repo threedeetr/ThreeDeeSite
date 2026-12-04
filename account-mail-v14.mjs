@@ -8,3 +8,7 @@ export async function sendVerifyMail(email,token){
  const url='https://threedee.site/#verify='+encodeURIComponent(token);
  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','User-Agent':'ThreeDee/20'},body:JSON.stringify({from:process.env.RESET_FROM,to:[email],subject:'ThreeDee — E-posta doğrulama',text:`E-posta adresini doğrulamak için bağlantıyı aç:\n${url}\nBağlantı 24 saat geçerli ve tek kullanımlıktır. Hesap açmadıysan yok say.`}),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('E-posta sağlayıcısı HTTP '+r.status);
 }
+export async function sendPaymentMail(email,reference,approved){
+ if(!resetMailReady())return false;
+ const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','User-Agent':'ThreeDee/45'},body:JSON.stringify({from:process.env.RESET_FROM,to:[email],subject:'ThreeDee — '+reference+' ödeme bildirimi',text:`${reference} numaralı siparişinin ödeme bildirimi ${approved?'onaylandı.':'doğrulanamadı.'} Güncel bilgileri ve varsa ret açıklamasını https://threedee.site/hesabim?bolum=orders adresinden kontrol edebilirsin. Bu e-posta bir banka dekontu değildir.`}),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('E-posta sağlayıcısı HTTP '+r.status);return true;
+}

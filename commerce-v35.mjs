@@ -1,3 +1,4 @@
+import {paymentOption,paymentTerms} from './payment-v45.mjs';
 import {activeCampaigns,applies,publicCatalogue} from './campaigns-v25.mjs';
 export const orderStatuses=['pending','paid','preparing','shipped','delivered','cancelled'];
 export function quoteCart(db,b,fail){
@@ -8,6 +9,7 @@ export function quoteCart(db,b,fail){
  const active=activeCampaigns(db),code=String(b.code||'').trim().toUpperCase().slice(0,30);let discount=0,discountTitle='';let couponValid=false;
  for(const c of active){if(!['basket_percent','basket_fixed','quantity','coupon'].includes(c.type))continue;if(c.type==='coupon'&&c.code!==code)continue;const eligible=lines.filter(x=>applies(c,{id:x.id})),amount=eligible.reduce((s,x)=>s+x.line,0),qty=eligible.reduce((s,x)=>s+x.quantity,0);if(!amount||amount<Math.round(c.minimum*100)||c.type==='quantity'&&qty<c.quantity)continue;if(c.type==='coupon')couponValid=true;const d=Math.min(amount, c.type==='basket_fixed'?Math.round(c.value*100):Math.round(amount*c.value/100));if(d>discount){discount=d;discountTitle=c.title;}}
  const shippingConfigured=typeof db.settings.shippingFee==='number'&&Number.isFinite(db.settings.shippingFee)&&db.settings.shippingFee>=0;const free=active.some(c=>c.type==='shipping'&&subtotal-discount>=Math.round(c.minimum*100));const shipping=free?0:shippingConfigured?Math.round(db.settings.shippingFee*100):null;
- return {lines,subtotal,discount,discountTitle,shipping,total:shipping===null?null:subtotal-discount+shipping,couponValid,code,ready:shipping!==null&&db.settings.nativeOrdersEnabled===true};
+ const payment=paymentOption(db);
+ return {payment,paymentTerms:paymentTerms(payment),lines,subtotal,discount,discountTitle,shipping,total:shipping===null?null:subtotal-discount+shipping,couponValid,code,ready:shipping!==null&&subtotal-discount+shipping>0&&!!payment&&db.settings.nativeOrdersEnabled===true};
 }
 export function delivery(b,fail){const field=(k,min,max)=>{const v=typeof b?.[k]==='string'?b[k].trim():'';if(v.length<min||v.length>max)fail('Teslimat bilgilerini eksiksiz gir.');return v;};const phone=field('phone',10,30);if(!/^\+?[0-9 ()-]+$/.test(phone)||phone.replace(/\D/g,'').length<10)fail('Geçerli telefon numarası gir.');return {recipient:field('recipient',2,100),phone,city:field('city',2,60),district:field('district',2,80),address:field('address',10,500),note:field('note',0,500)};}
