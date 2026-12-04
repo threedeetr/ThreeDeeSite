@@ -37,3 +37,6 @@ body.designer-page{background:radial-gradient(circle at top,#12221c 0,#090a0b 32
 #submitStatus{min-height:1.3em;color:var(--accent2);margin:0}.canvas-panel .primary,.designer-form .primary{background:linear-gradient(135deg,var(--accent),#a9ff8f);color:#0d1207}.mini{background:#151818;color:#f5f7f5;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 14px;cursor:pointer}
 @media (max-width:1100px){.designer-layout{grid-template-columns:1fr}.tools-panel,.preview-panel{position:static}.designer-form,.designer-hero{grid-template-columns:1fr}}
 @media (max-width:700px){.designer-main{padding:14px 12px 72px}.canvas-top,.submit-row,.canvas-status{flex-direction:column;align-items:stretch}.form-grid-2{grid-template-columns:1fr}.tool-row,.brush-list,.upload-actions,.utility-actions,.design-actions{display:grid;grid-template-columns:1fr 1fr}.tool-btn,.brush-btn,.mini,.primary{width:100%}}
+
+/* V36: text boxes scroll internally; no manual corner resize. */
+textarea{resize:none!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap}input:not([type=checkbox]):not([type=radio]):not([type=range]),select{min-width:0;max-width:100%;box-sizing:border-box}form,label{min-width:0}textarea:focus{outline-offset:2px}

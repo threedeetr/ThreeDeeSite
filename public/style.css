@@ -40,3 +40,6 @@ dialog[open]{overscroll-behavior:contain;touch-action:pan-y pinch-zoom;max-heigh
 #detail .detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #detail .detail-grid>img{width:auto;height:auto;max-width:88%;max-height:410px;justify-self:center;align-self:center;aspect-ratio:auto;object-fit:contain;border-radius:12px;box-shadow:5px 7px 0 #0009,0 16px 24px #0007;outline:1px solid #ffffff12;display:block;margin:8px auto 18px}
 @media(max-width:450px){#detail .detail-grid{grid-template-columns:minmax(0,1fr)}#detail .detail-grid>img{max-height:260px;max-width:88%;border-radius:10px;margin:6px auto 16px}}
+
+/* V36: text boxes scroll internally; no manual corner resize. */
+textarea{resize:none!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap}input:not([type=checkbox]):not([type=radio]):not([type=range]),select{min-width:0;max-width:100%;box-sizing:border-box}form,label{min-width:0}textarea:focus{outline-offset:2px}

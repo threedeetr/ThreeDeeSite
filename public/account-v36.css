@@ -1,0 +1,33 @@
+/* Account page and order history. Same ThreeDee palette as the shop. */
+body.td-account-page>main,body.td-account-page>footer{display:none!important}
+body.td-account-page #accountPanel{display:block;position:relative;width:min(1060px,100%);margin:0 auto;padding:24px clamp(14px,4vw,36px) 44px;color:var(--ink,#f5f5ed);min-width:0}
+body.td-account-page #accountPanel[hidden]{display:none!important}
+.account-page>.support-head{position:static!important;background:none!important;border:0!important;padding:0 0 20px!important;gap:12px;display:flex;align-items:center;min-width:0}
+.account-page>.support-head img{width:44px;height:44px;object-fit:cover;border-radius:10px}
+.account-page>.support-head strong{font-size:clamp(21px,4vw,30px)}
+.account-page>.support-head small{display:block;color:var(--muted);font-size:12px}
+.account-page #accountClose{margin-left:auto;font-size:0;position:static;display:grid;place-items:center;width:auto;height:auto;border:1px solid var(--line,#383b32);border-radius:9px;padding:10px 12px;background:none;color:var(--ink);white-space:nowrap}
+.account-page #accountClose::after{content:'Mağazaya dön';font-size:12px}
+.account-page .account-body{padding:0;min-width:0}
+.account-page .support-auth,.account-page #resetView{max-width:460px;margin:12px auto;padding:24px;background:#191b17;border:1px solid #36392e;border-radius:16px}
+.account-page .support-auth h2{font-size:24px;margin-top:0}
+.account-page #accountContent{display:grid;grid-template-columns:205px minmax(0,1fr);gap:14px;align-items:start}
+.account-page .account-greeting{grid-column:1/-1;background:#191b17;border:1px solid #35382d;border-radius:14px;padding:16px;min-width:0}
+.account-page .account-greeting h2{font-size:clamp(18px,4.5vw,24px);overflow-wrap:anywhere}
+.account-page .account-tabs{display:grid;gap:7px;margin:0;padding:9px;border:1px solid #35382d;background:#191b17;border-radius:14px;min-width:0}
+.account-page .account-tabs button{text-align:left;width:100%;border-radius:8px;font-size:14px;padding:12px 10px;white-space:nowrap}
+.account-page [data-account-section]{min-width:0;background:#191b17;border:1px solid #35382d;border-radius:14px;padding:18px}
+.account-page [data-account-section]>form{max-width:570px;margin-top:0}
+.account-page .account-status{padding:12px 0 0;text-align:center}
+.account-page .account-order{background:#111310;padding:13px;gap:10px;margin:12px 0 0}
+.account-page .account-order:first-child{margin-top:0}
+.order-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.order-heading .account-order-status{font-weight:650;border:1px solid #4a5831;border-radius:6px;padding:4px 7px}
+.account-order-line{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #36392e;min-width:0}
+.order-photo{position:relative;width:54px;height:81px;background:#252820;border:1px solid #3e4238;border-radius:7px;overflow:hidden;display:grid;place-items:center;color:#a6aa9f;font-size:9px;text-align:center}
+.order-photo img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;background:#1b1e18}
+.order-line-info{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.order-line-info strong{font-size:15px}.order-line-info small{color:var(--muted,#b4b7aa)}
+.order-total{padding-top:4px;font-size:16px}.order-total strong{color:var(--lime,#d8ff35)}
+.order-archive-filter{display:flex!important;align-items:center;gap:8px;font-size:13px;margin:10px 0;color:var(--muted,#b4b7aa)}.order-archive-filter input{width:auto!important;accent-color:var(--lime,#d8ff35)}
+@media(max-width:850px){body.td-account-page #accountPanel{padding-bottom:calc(74px + env(safe-area-inset-bottom));padding-top:18px}.account-page #accountContent{grid-template-columns:minmax(0,1fr);gap:10px}.account-page .account-greeting{padding:12px}.account-page .account-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px}.account-page .account-tabs button{text-align:center;font-size:clamp(10px,3vw,13px);padding:10px 2px}.account-page [data-account-section]{padding:12px}.account-page>.support-head{padding-bottom:14px!important}.account-page>.support-head img{width:38px;height:38px}.account-page .support-auth,.account-page #resetView{padding:16px}.account-page .account-item{flex-wrap:wrap}.account-page #accountClose::after{content:'Mağaza ↗'}.account-page .order-photo{width:48px;height:72px}.account-page .account-order-line{grid-template-columns:48px minmax(0,1fr)}}

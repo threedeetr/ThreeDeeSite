@@ -1,7 +1,7 @@
 const nav=document.querySelector('.mobile-nav-v21');
 const input=document.getElementById('search');
 const done=document.getElementById('searchDone');
-const root=document.documentElement;
+const root=document.documentElement,accountPage=document.body.classList.contains('td-account-page');
 const mobile=matchMedia('(max-width:850px)');
 const mark=name=>nav.querySelectorAll('[data-mobile-nav]').forEach(b=>{if(b.dataset.mobileNav===name)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');});
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +54,7 @@ function viewportChanged(){
 }
 window.addEventListener('resize',viewportChanged,{passive:true});
 window.visualViewport?.addEventListener('resize',viewportChanged,{passive:true});
-nav.addEventListener('click',e=>{const b=e.target.closest('button[data-mobile-nav]');if(!b)return;const key=b.dataset.mobileNav;mark(key);if(key==='home'){window.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});}else if(key==='products')go('collection');else if(key==='search')startSearch();else if(key==='account')document.getElementById('accountToggle').click();});
-const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting&&!document.querySelector('dialog[open]')&&document.activeElement!==input)mark(e.target.id==='collection'?'products':'home');},{rootMargin:'-25% 0px -45% 0px'});for(const id of ['paymentIntro','hero','collection']){const el=document.getElementById(id);if(el)observer.observe(el);}
+nav.addEventListener('click',e=>{const b=e.target.closest('button[data-mobile-nav]');if(!b)return;const key=b.dataset.mobileNav;mark(key);if(accountPage){if(key==='home')location.assign('/');else if(key==='products')location.assign('/#collection');else if(key==='search')location.assign('/?ara=1#collection');else if(key==='account')document.getElementById('accountToggle').click();return;}if(key==='home'){window.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});}else if(key==='products')go('collection');else if(key==='search')startSearch();else if(key==='account')document.getElementById('accountToggle').click();});
+const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting&&!document.querySelector('dialog[open]')&&document.activeElement!==input)mark(e.target.id==='collection'?'products':'home');},{rootMargin:'-25% 0px -45% 0px'});if(accountPage)mark('account');else if(new URLSearchParams(location.search).get('ara')==='1'){requestAnimationFrame(()=>{input.closest('.search').scrollIntoView({block:'center'});input.focus({preventScroll:true});mark('search');});}for(const id of accountPage?[]:['paymentIntro','hero','collection']){const el=document.getElementById(id);if(el)observer.observe(el);}
 async function maintenanceCheck(){if(document.hidden)return;try{const r=await fetch('/api/maintenance-status',{cache:'no-store'});if(r.ok&&(await r.json()).active)location.reload();}catch{}}
 setInterval(maintenanceCheck,15000);document.addEventListener('visibilitychange',maintenanceCheck);maintenanceCheck();
