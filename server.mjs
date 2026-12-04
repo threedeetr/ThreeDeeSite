@@ -1,3 +1,4 @@
+import {legalState,validateLegal,legalPublic,legalToken,orderLegal,legalHtml,paths as legalPaths} from './legal-v37.mjs';
 import {quoteCart} from './commerce-v35.mjs';
 import {createCampaignHandler,publicCatalogue} from './campaigns-v25.mjs';
 import http from 'node:http';
@@ -17,7 +18,7 @@ import {createCommunity} from './community-v7.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 // A single URL segment, not an API, product, media or static directory.
 const adminSlug=(process.env.ADMIN_PATH||'admin').trim().replace(/^\/+|\/+$/g,'');
-if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(adminSlug)||['api','urun','images','health','media','tasarla','hesabim'].includes(adminSlug.toLowerCase()))throw Error('ADMIN_PATH tek bir geçerli adres parçası olmalı (ör. /td-panel-7294).');
+if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(adminSlug)||['api','urun','images','health','media','tasarla','hesabim','kvkk','mesafeli-satis-sozlesmesi','on-bilgilendirme-formu','iade-kosullari','iletisim'].includes(adminSlug.toLowerCase()))throw Error('ADMIN_PATH tek bir geçerli adres parçası olmalı (ör. /td-panel-7294).');
 const adminPath='/'+adminSlug;
 const adminManifest=adminPath+'/manifest.webmanifest';
 const adminWorker=adminPath+'/sw.js';
@@ -59,7 +60,7 @@ const media=createMedia({sb,key,headers,dir,fail});
 let community;
 const files=createFiles({load:loadV7,save:saveV7,fail});
 const supportFile=path.join(dir,'support-v2.json');
-const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,quoteCart:b=>quoteCart(db,b,fail),sendResetMail,resetMailReady,sendVerifyMail,removeReviews:uid=>community.removeUserReviews(uid),onCustomerMessage:push.notifyMessage,
+const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,quoteCart:b=>quoteCart(db,b,fail),orderLegal:(b,q,u,ship)=>orderLegal(db,b,q,u,ship,fail),sendResetMail,resetMailReady,sendVerifyMail,removeReviews:uid=>community.removeUserReviews(uid),onCustomerMessage:push.notifyMessage,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
 });
@@ -95,13 +96,16 @@ if(!['GET','HEAD'].includes(m)){if(req.headers['sec-fetch-site']==='cross-site')
 if(await community(req,res,p,m))return;
 if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
-if(p==='/api/cart/quote'&&m==='POST')return json(res,200,quoteCart(db,await body(req),fail));
+if(p==='/api/legal'&&m==='GET')return json(res,200,legalPublic(db));
+if(p==='/api/cart/quote'&&m==='POST'){const q=quoteCart(db,await body(req),fail),l=legalState(db);return json(res,200,{...q,legalReady:l.published,ready:q.ready&&l.published,legalRevision:l.revision,legalToken:legalToken(q,l.revision)});}
 if(p==='/api/catalog'&&m==='GET'){const pub=publicCatalogue(db);return json(res,200,{settings:db.settings,products:pub.products.filter(x=>x.active),campaigns:pub.publicCampaigns,salesCounts:support.salesCounts(),ratings:community.ratings()});}
 if(p==='/api/login-options'&&m==='GET')return json(res,200,{totp:!!totpSecret});
 if(p==='/api/custom-designs/public'&&m==='POST'){if(!support.customer(req))fail('Tasarım göndermek için hesabına giriş yap.',401);const b=await body(req);const member=support.customer(req);if(!member)fail('Oturumun sona erdi. Tekrar giriş yap.',401); const record={uid:member.id,id:randomUUID().slice(0,8).toUpperCase(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),status:'new',name:str(member.name,80),email:str(member.email,254),phone:str(member.phone,30),title:str(b.title,120)||'Özel kartlık tasarımı',note:str(b.note,1200),palette:paletteValue(b.palette),sourceImage:imageDataUrl(b.sourceImage,'Kaynak görsel'),processedImage:imageDataUrl(b.processedImage,'İşlenmiş önizleme'),adminNote:''}; if(!record.name) fail('Ad soyad gerekli.'); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email)) fail('Geçerli e-posta gir.'); await changeDesigns(store=>{if(support.customer(req)?.id!==member.id)fail('Oturumun sona erdi. Tekrar giriş yap.',401);store.items.unshift(record);}); return json(res,201,{ok:true,id:record.id});}
 if(p==='/api/login'&&m==='POST'){if(!adminEnabled)fail('Admin ortam değişkenleri ayarlanmamış.',503);const ip=req.socket.remoteAddress||'unknown';let a=attempts.get(ip)||{count:0,until:Date.now()+600000};if(a.until<Date.now())a={count:0,until:Date.now()+600000};if(a.count>=8)fail('Çok fazla giriş denemesi. 10 dakika sonra tekrar dene.',429);let b=await body(req);if(!safe(hmac(String(b.password||'')),hmac(pass))){a.count++;attempts.set(ip,a);fail('Şifre yanlış.',401);}if(totpSecret&&!(await consumeTotp(b.otp))){a.count++;attempts.set(ip,a);fail('Doğrulama kodu yanlış veya kullanılmış.',401);}attempts.delete(ip);let token=(Date.now()+8*3600000)+'.'+randomBytes(12).toString('hex');return json(res,200,{ok:true},{'Set-Cookie':cookie(req,token+'.'+hmac(token+(totpSecret?'.'+totpSecret:'')),28800)});}
 if(p==='/api/logout'&&m==='POST')return json(res,200,{ok:true},{'Set-Cookie':cookie(req,'',0)});
 if(!auth(req))fail('Giriş yapmalısın.',401);
+if(p==='/api/admin/legal'&&m==='GET')return json(res,200,legalState(db));
+if(p==='/api/admin/legal'&&m==='PUT'){const next=validateLegal(await body(req),fail);await mutate(d=>{d.legalV37=next;});return json(res,200,legalState(db));}
 if(await campaignHandler(req,res,p,m))return;
 if(p==='/api/custom-designs'&&m==='GET'){const store=await loadCustomDesigns(); return json(res,200,{items:store.items||[]});}
 if(p==='/api/custom-designs/studio-link'&&m==='GET')return json(res,200,{path:adminPath+'/studio',adminPath});
@@ -130,6 +134,7 @@ if(match&&m==='DELETE'){await mutate(d=>{d.products=d.products.filter(x=>x.id!==
 if(p==='/api/settings'&&m==='PUT'){let b=await body(req);let x={brand:str(b.brand,40)||'ThreeDee',headline:str(b.headline,100),subtitle:str(b.subtitle,300),announcement:str(b.announcement,100),shopUrl:link(b.shopUrl,true),multiUrl:link(b.multiUrl,true),instagram:link(b.instagram),contact:str(b.contact,150)};await mutate(d=>{const id=b.posProductId===undefined?String(d.settings.posProductId||''):str(b.posProductId,100);if(id && !d.products.some(p=>p.id===id&&p.active)){if(b.posProductId!==undefined)fail('POS için mağazada görünür bir kartlık seç.');x.posProductId='';}else x.posProductId=id;if(b.maintenanceMode!==undefined)x.maintenanceMode=b.maintenanceMode===true||b.maintenanceMode==='true';if(b.maintenanceMessage!==undefined)x.maintenanceMessage=str(b.maintenanceMessage,300);if(b.shippingFee!==undefined){const fee=b.shippingFee===''?null:Number(b.shippingFee);if(fee!==null&&(!Number.isFinite(fee)||fee<0||fee>10000))fail('Kargo ücreti geçersiz.');x.shippingFee=fee;}if(b.nativeOrdersEnabled!==undefined)x.nativeOrdersEnabled=b.nativeOrdersEnabled===true||b.nativeOrdersEnabled==='true';if((x.nativeOrdersEnabled??d.settings.nativeOrdersEnabled)===true&&(Object.hasOwn(x,'shippingFee')?x.shippingFee:d.settings.shippingFee)==null)fail('Siparişleri açmadan kargo ücretini belirle.');d.settings={...d.settings,...x};});return json(res,200,db.settings);}
 return json(res,404,{error:'Bulunamadı.'});}
 if(m!=='GET'&&m!=='HEAD')return json(res,405,{error:'İzin yok.'});
+const legalKey=Object.keys(legalPaths).find(k=>legalPaths[k]===p.replace(/\/$/,''));if(legalKey){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(m==='HEAD'?undefined:legalHtml(db,legalKey));}
 const productPage=p.match(/^\/urun\/([a-z0-9-]+)\/?$/);if(productPage&&!db.products.some(x=>x.active&&x.id===productPage[1]))fail('Ürün bulunamadı.',404);
 if(manifestPage){const manifest=JSON.parse(await readFile(path.join(root,'public','admin.webmanifest'),'utf8'));manifest.id=adminPath;manifest.start_url=adminPath;manifest.scope=adminPath;res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-store'});return res.end(m==='HEAD'?undefined:JSON.stringify(manifest));}
 if(workerPage){const worker=await readFile(path.join(root,'public','admin-sw.js'),'utf8');res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','Service-Worker-Allowed':adminPath});return res.end(m==='HEAD'?undefined:worker);}
