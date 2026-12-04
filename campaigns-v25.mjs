@@ -17,7 +17,7 @@ export function validateCampaign(b,products,fail,old){
  const start=String(b.start||''),end=String(b.end||'');
  const dateOk=s=>!s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s);
  if(!dateOk(start)||!dateOk(end)||(start&&end&&start>end))fail('Tarih aralığı geçersiz.');
- if(b.enabled===true&&b.confirmed!==true)fail('Önce Shopier üzerinde aynı kampanyayı ayarla ve doğrula.');
+ if(b.enabled===true&&b.confirmed!==true)fail('Kampanya koşullarını kontrol edip onayla.');
  return {id:old?.id||randomUUID(),title,type,value:type==='shipping'?0:value,minimum:type==='product'?0:minimum,quantity:type==='quantity'?quantity:1,scope:b.scope,productIds:ids,code,start,end,enabled:b.enabled===true,confirmed:b.confirmed===true};
 }
 export function activeCampaigns(db,now=Date.now()){
@@ -29,7 +29,7 @@ const tl=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(n)+'
 export function campaignText(c){const scope=c.scope==='selected'?'Seçili ürünlerde ':'';const minimum=c.minimum?tl(c.minimum)+' ve üzeri ':'';switch(c.type){case 'product':return scope+'%'+c.value+' ürün indirimi';case 'basket_percent':return scope+minimum+'sepette %'+c.value+' indirim';case 'basket_fixed':return scope+minimum+'sepette '+tl(c.value)+' indirim';case 'quantity':return scope+c.quantity+' adet ve üzeri '+minimum+'%'+c.value+' indirim';case 'shipping':return tl(c.minimum)+' ve üzeri siparişlerde ücretsiz kargo';case 'coupon':return scope+minimum+c.code+' koduyla %'+c.value+' indirim';default:return '';}}
 export function publicCatalogue(db,now=Date.now()){
  const active=activeCampaigns(db,now);const products=db.products.map(p=>{
- if(!p.active||p.stock!=='available'||!p.shopUrl||!p.price)return p;
+ if(!p.active||p.stock!=='available'||!p.price)return p;
  const eligible=active.filter(c=>applies(c,p));const discount=eligible.filter(c=>c.type==='product').sort((a,b)=>b.value-a.value)[0];
  const price=discount?Math.round(p.price*100*(1-discount.value/100))/100:p.price;
  const conditional=eligible.filter(c=>c.type!=='product');
