@@ -1,7 +1,7 @@
 import {sortProducts} from './sort-v21.js';
 import {mountShowcase,showcaseUnavailable} from './showcase-v9.js?v=34';
-import {track,mountReviews,loadRatings,ratingLabel} from './community-v7.js?v=21';
-import {startPresence,setViewedProduct,paintPresence} from './presence-v8.js?v=21';
+import {track,mountReviews,loadRatings,ratingLabel} from './community-v7.js?v=38';
+import {startPresence,setViewedProduct,paintPresence} from './presence-v8.js?v=38';
 import {api as customerApi} from './support-common.js';
 import {openModal,closeModal} from './modal.js';
 import {setPaymentProduct} from './pos-v11.js?v=19';
