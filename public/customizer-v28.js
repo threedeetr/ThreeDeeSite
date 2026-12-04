@@ -349,7 +349,8 @@ $('#submitForm').onsubmit = async (e) => {
   try {
     const data = Object.fromEntries(new FormData(form));
     const payload = {
-      ...data,
+      title: data.title || '',
+      note: data.note || '',
       palette: state.palette,
       sourceImage: canvas.toDataURL('image/png'),
       processedImage: getProcessedCanvas().toDataURL('image/png')
@@ -360,7 +361,7 @@ $('#submitForm').onsubmit = async (e) => {
       body: JSON.stringify(payload)
     });
     const result = await r.json();
-    if (!r.ok) throw Error(result.error || 'Gönderilemedi.');
+    if (!r.ok) throw Error(r.status===401?'Oturumun sona erdi. Çizimini kaybetmemek için önce PNG indir, ardından hesabına tekrar giriş yap.':(result.error || 'Gönderilemedi.'));
     $('#submitStatus').textContent = 'Tasarım gönderildi. Referans: ' + result.id;
     status('Tasarım gönderildi: ' + result.id);
     form.reset();
