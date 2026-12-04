@@ -1,0 +1,76 @@
+/* V51 — admin-only layout. Loaded last; no storefront styles changed. */
+.admin-main,.admin-main * ,#editor,#editor *{box-sizing:border-box}
+.admin-content{min-width:0}
+.admin-page-head{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.admin-content>section>h2,.admin-content>section>h2+p{margin:0 0 12px}
+.admin-content>section>p{margin:10px 0 16px;line-height:1.6;overflow-wrap:anywhere}
+.admin-content>section>p:empty,.admin-content [role=status]:empty,.admin-content [role=alert]:empty,#editor [role=alert]:empty{display:none}
+.admin-main .admin-form,#editor .admin-form{display:grid;gap:18px}
+.admin-main .admin-form label,#editor .admin-form label,.admin-settings-card>label,.admin-main .admin-field{display:grid;gap:7px;min-width:0;align-content:start;font-size:13px;line-height:1.45;font-weight:600;color:var(--muted)}
+.admin-main .form-grid,#editor .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;min-width:0}
+.admin-main .form-grid>*,#editor .form-grid>*{min-width:0}
+.admin-main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]),.admin-main select,.admin-main textarea,#editor input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]),#editor select,#editor textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;background:#111410;color:var(--ink);border:1px solid #42483d;border-radius:9px;font:inherit;font-size:16px;line-height:1.4}
+.admin-main textarea,#editor textarea{resize:none;min-height:88px;overflow:auto}
+.admin-main input[type=file],#editor input[type=file]{max-width:100%;min-width:0;font-size:13px}
+.admin-main input:focus-visible,.admin-main select:focus-visible,.admin-main textarea:focus-visible,#editor input:focus-visible,#editor select:focus-visible,#editor textarea:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.admin-main label.check,#editor label.check,.admin-main .legal-review,.admin-main .order-archive-filter{display:flex;align-items:center;gap:9px;line-height:1.45;min-height:36px;font-weight:500}
+.admin-main input[type=checkbox],#editor input[type=checkbox],.admin-main input[type=radio],#editor input[type=radio]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--lime)}
+.admin-main .primary,.admin-main .mini,#editor .primary,#editor .mini{min-height:40px;padding:10px 14px;white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+.admin-main .admin-form>button,.admin-main .admin-form>.primary,#editor .admin-form>button{justify-self:start}
+.admin-main .admin-settings-card{gap:16px;padding:20px}
+.admin-main .admin-settings-card h2:not(:first-child){border-top:1px solid var(--line);padding-top:18px;margin-top:4px}
+.admin-main .admin-settings-card small,.admin-main .admin-form small,#editor .admin-form small{line-height:1.6;overflow-wrap:anywhere}
+.admin-main .admin-settings-card p{line-height:1.6}
+.admin-main .admin-settings-save{padding-top:4px}
+.admin-main .v25-actions,.admin-main .review-actions,.admin-main .legal-buttons,.admin-main .pwa-actions,.admin-main .custom-design-actions>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin-main .admin-product-tools,.admin-main .community-head,.admin-main .support-admin-heading,.admin-main .custom-design-top{gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.admin-main .community-head h2,.admin-main .custom-design-top h2,.admin-main .support-admin-heading h2{margin:0}
+.admin-main .community-head select{width:auto;min-width:145px;flex:1 1 145px;max-width:260px}
+.admin-main .community-head button{flex:none}
+.admin-main .admin-product-tools label{flex:1 1 160px;min-width:0}
+.admin-main .admin-product-tools #adminProductCount{align-self:end;padding-bottom:8px}
+.admin-main #membersPanel .admin-form{padding:16px;border:1px solid var(--line);background:var(--surface);border-radius:12px;margin:12px 0 16px}
+.admin-main .admin-order-tools{display:grid;gap:12px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:16px 0}
+.admin-main .admin-order-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.admin-main .order-archive-filter{font-size:13px;min-width:0;color:var(--muted)}
+.admin-main #webOrderStatus{font-size:13px;line-height:1.6}
+.admin-main #webOrderList{display:grid;gap:12px}
+.admin-main #webOrderList .v46-order-wrapper{margin:0}
+.admin-main .web-order-card{gap:14px;padding:16px}
+.admin-main .web-order-card .admin-form{margin:4px 0;padding:14px;background:#111410;border:1px solid var(--line);border-radius:10px;max-width:none}
+.admin-main .web-order-card p{line-height:1.55}
+.admin-main .web-order-lines{display:grid;gap:7px;padding:12px}
+.admin-main .admin-legacy-orders{margin-top:18px;padding:15px;border:1px solid var(--line);border-radius:10px}
+.admin-main .admin-legacy-orders>summary{cursor:pointer;font-weight:650;line-height:1.5}
+.admin-main .admin-legacy-orders[open]>summary{margin-bottom:18px}
+.admin-main #paymentAdminPanel .admin-form{padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:16px}
+.admin-main .legal-admin details textarea{margin:12px 0;min-height:240px}
+.admin-main .legal-admin details .mini{margin-top:4px}
+.admin-main .custom-design-actions{gap:12px}
+.admin-main #adminReply{gap:10px;flex-wrap:wrap}
+.admin-main #adminReply textarea{flex:1 1 180px;width:auto;min-width:0}
+.admin-main #adminReply .attach-picker{flex-basis:100%;min-width:0}
+#editor{width:min(94vw,650px);max-height:90dvh;overflow:auto}
+#editor .admin-form{clear:both;gap:18px;max-width:none}
+#editor .crop-controls{gap:10px;flex-wrap:wrap}
+#editor .edit-image{min-width:0;flex-wrap:wrap}
+@media(max-width:600px){
+ .admin-content{padding:18px 13px 36px}
+ .admin-page-head{gap:12px;margin-bottom:20px;padding-bottom:15px}
+ .admin-main .form-grid,#editor .form-grid,.admin-main #membersPanel .admin-form{grid-template-columns:minmax(0,1fr)}
+ .admin-main .admin-settings-card,.admin-main #paymentAdminPanel .admin-form,.admin-main .admin-order-tools{padding:14px}
+ .admin-main .admin-order-options{gap:10px}
+ .admin-main .admin-order-options .mini{flex:0 0 auto;min-height:44px}
+ .admin-main .community-head h2{flex-basis:100%}
+ .admin-main .community-head select{max-width:none}
+ .admin-main .admin-product-tools label{flex-basis:100%}
+ .admin-main .admin-form>button,#editor .admin-form>button{justify-self:stretch}
+ .admin-main .v25-actions>button,.admin-main .legal-buttons>button{flex:1 1 120px}
+ .admin-main .web-order-card{padding:12px}
+ .admin-main .web-order-card .admin-form{padding:12px}
+ .admin-main .web-order-card>.mini{justify-self:stretch}
+ .admin-main .admin-settings-save .primary{width:100%}
+ .admin-main .item-actions{gap:8px}
+ .admin-main .item-actions .mini{min-height:36px}
+ .admin-main .legal-admin details textarea{min-height:220px}
+}
