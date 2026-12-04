@@ -2,7 +2,7 @@ import {delivery,orderStatuses} from './commerce-v35.mjs';
 import {randomUUID,randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 const derive=promisify(scrypt), hash=s=>createHash('sha256').update(s).digest('hex');
-export async function createSupport({load,save,json,body,fail,auth,secure,files,products=()=>[],quoteCart,orderLegal,sendResetMail=async()=>{},resetMailReady=()=>false,sendVerifyMail=async()=>{},removeReviews=async()=>{},onCustomerMessage=async()=>{}}){
+export async function createSupport({load,save,json,body,fail,auth,secure,files,products=()=>[],quoteCart,orderLegal,membershipAcceptance,sendResetMail=async()=>{},resetMailReady=()=>false,sendVerifyMail=async()=>{},removeReviews=async()=>{},onCustomerMessage=async()=>{}}){
  let data=await load()||{users:[],sessions:[],messages:[]}; let queue=Promise.resolve();
  function update(fn){const p=queue.then(async()=>{const next=structuredClone(data);next.sessions=next.sessions.filter(s=>s.exp>Date.now());const result=fn(next);await save(next);data=next;return result;});queue=p.catch(()=>{});return p;}
  const limits=new Map();setInterval(()=>{for(const [k,v] of limits)if(v.until<Date.now())limits.delete(k);},60000).unref();
@@ -10,7 +10,7 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
  const cookie=(req,t,age)=>`td_customer=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure(req)?'; Secure':''}`;
  const token=req=>(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('td_customer='))?.slice(12)||'';
  function customer(req){const t=token(req);if(!/^[a-f0-9]{64}$/.test(t))return null;const session=data.sessions.find(s=>s.hash===hash(t)&&s.exp>Date.now());return session?data.users.find(u=>u.id===session.uid&&!u.blocked)||null:null;}
- const view=u=>({id:u.id,name:u.name,email:u.email,phone:u.phone||'',emailVerified:!!u.emailVerified,verificationAvailable:resetMailReady(),verificationRequired:!!u.verificationRequired&&resetMailReady()});
+ const view=u=>({id:u.id,name:u.name,email:u.email,phone:u.phone||'',emailVerified:!!u.emailVerified,verificationAvailable:resetMailReady(),verificationRequired:!!u.verificationRequired&&resetMailReady(),membership:u.membership?{revision:u.membership.revision,acceptedAt:u.membership.acceptedAt,marketing:u.membership.marketing?.allowed===true}:null});
  const orderImage=(id,snapshot)=>snapshot||products().find(p=>p.id===id)?.image||'';
  const accountView=u=>({user:view(u),favorites:u.favorites||[],webOrders:(data.webOrders||[]).filter(o=>o.uid===u.id).map(({uid,key,email,adminNote,archivedAt,...o})=>({...o,lines:o.lines.map(l=>({...l,image:orderImage(l.id,l.image)}))})).reverse(),orders:(data.orders||[]).filter(o=>o.uid===u.id).map(({uid,archivedAt,...o})=>({...o,image:orderImage(o.productId,o.image)})).reverse()});
  const validPassword=p=>typeof p==='string'&&p.length>=10&&p.length<=128;
@@ -29,7 +29,7 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
   limit('reg:'+ip,15,3600000);const b=await body(req);const name=String(b.name||'').trim(),email=String(b.email||'').trim().toLowerCase(),password=b.password;
   if(!name||name.length>80||email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<10||password.length>128)fail('Ad, geçerli e-posta ve 10–128 karakterli şifre gerekli.');
   const salt=randomBytes(16).toString('hex');const digest=(await derive(password,salt,64)).toString('hex');const u={id:randomUUID(),name,email,salt,digest,created:new Date().toISOString(),emailVerified:false,verificationRequired:resetMailReady()};const t=randomBytes(32).toString('hex');
-  await update(d=>{if(d.users.some(x=>x.email===email))fail('Bu e-posta ile kayıt var. Giriş yap.',409);d.users.push(u);session(d,u,t);});if(resetMailReady()){try{await verifyMail(u);}catch{console.warn('Doğrulama e-postası gönderilemedi.');}}return reply(201,{user:view(u)},{'Set-Cookie':cookie(req,t,604800)});
+  await update(d=>{u.membership=membershipAcceptance(b);if(d.users.some(x=>x.email===email))fail('Bu e-posta ile kayıt var. Giriş yap.',409);d.users.push(u);session(d,u,t);});if(resetMailReady()){try{await verifyMail(u);}catch{console.warn('Doğrulama e-postası gönderilemedi.');}}return reply(201,{user:view(u)},{'Set-Cookie':cookie(req,t,604800)});
  }
  if(p==='/api/support/login'&&m==='POST'){
   const b=await body(req);const email=String(b.email||'').trim().toLowerCase();limit('login:'+ip,60,600000);limit('email:'+email.slice(0,254),8,600000);const u=data.users.find(x=>x.email===email);if(typeof b.password!=='string'||b.password.length>128)fail('E-posta veya şifre yanlış.',401);
@@ -57,6 +57,7 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
  if(p.startsWith('/api/support/admin/')){
   if(!auth(req))fail('Yönetici girişi gerekli.',401);
   if(p==='/api/support/admin/members'&&m==='GET')return reply(200,{members:data.users.map(u=>({...view(u),blocked:!!u.blocked,created:u.created||'',favoritesCount:(u.favorites||[]).length,ordersCount:[...(data.orders||[]),...(data.webOrders||[])].filter(o=>o.uid===u.id&&o.status!=='cancelled').length,messagesCount:data.messages.filter(x=>x.uid===u.id).length})).reverse()});
+  const memberReceipt=p.match(/^\/api\/support\/admin\/members\/([a-f0-9-]{36})\/membership$/);if(memberReceipt&&m==='GET'){const x=data.users.find(u=>u.id===memberReceipt[1]);if(!x)fail('Üye bulunamadı.',404);return reply(200,{membership:x.membership||null});}
   const memberMatch=p.match(/^\/api\/support\/admin\/members\/([a-f0-9-]{36})$/);
   if(memberMatch&&m==='PUT'){const b=await body(req);if(!['block','unblock','revoke','profile'].includes(b.action))fail('İşlem geçersiz.');await update(d=>{const u=d.users.find(x=>x.id===memberMatch[1]);if(!u)fail('Üye bulunamadı.',404);if(b.action==='profile'){const name=String(b.name||'').trim(),phone=String(b.phone||'').trim();if(!name||name.length>80||phone.length>30||!/^[-+() .0-9]*$/.test(phone))fail('Ad veya telefon geçersiz.');u.name=name;u.phone=phone;}else if(b.action==='block'||b.action==='unblock'){u.blocked=b.action==='block';}if(b.action==='block'||b.action==='revoke'){d.sessions=d.sessions.filter(s=>s.uid!==u.id);}});return reply(200,{ok:true});}
   if(memberMatch&&m==='DELETE'){
@@ -96,6 +97,9 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
   const order=await update(d=>{const prev=(d.webOrders||[]).find(o=>o.uid===u.id&&o.key===b.key);if(prev)return prev;if(!d.users.some(x=>x.id===u.id&&!x.blocked))fail('Tekrar giriş yap.',401);const q=quoteCart(b);if(!q.ready)fail('Sipariş alımı şu anda kapalı.',503);if(b.expectedTotal!==q.total)fail('Sepet tutarı değişti. Güncel tutarı kontrol et.',409);const legal=orderLegal(b,q,u,ship);const id=randomUUID();const o={id,legal,key:b.key,uid:u.id,email:u.email,reference:'TD-'+id.slice(0,8).toUpperCase(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),status:'pending',paymentMethod:'manual',delivery:ship,...q,tracking:'',adminNote:''};d.webOrders??=[];d.webOrders.push(o);return o;});return reply(201,{order});
  }
  if(p==='/api/support/account'&&m==='GET')return reply(200,accountView(u));
+ if(p==='/api/support/membership'&&m==='GET')return reply(200,{membership:u.membership||null});
+ if(p==='/api/support/marketing'&&m==='PUT'){const b=await body(req);if(b.allowed!==false)fail('Bu işlem yalnızca izni geri almak içindir.');await update(d=>{const x=d.users.find(x=>x.id===u.id&&!x.blocked);if(!x)fail('Tekrar giriş yap.',401);if(x.membership?.marketing?.allowed){x.membership.marketing={...x.membership.marketing,allowed:false,withdrawnAt:new Date().toISOString()};}});return reply(200,{ok:true});}
+
  if(p==='/api/support/account'&&m==='PUT'){
   const b=await body(req),name=String(b.name||'').trim(),phone=String(b.phone||'').trim();if(!name||name.length>80||phone.length>30||!/^[-+() .0-9]*$/.test(phone))fail('Ad veya telefon geçersiz.');
   const updated=await update(d=>{const x=d.users.find(x=>x.id===u.id);x.name=name;x.phone=phone;return view(x);});return reply(200,{user:updated});

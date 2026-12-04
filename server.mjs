@@ -1,4 +1,4 @@
-import {legalState,validateLegal,legalPublic,legalToken,orderLegal,legalHtml,paths as legalPaths} from './legal-v37.mjs';
+import {legalState,validateLegal,legalPublic,legalToken,orderLegal,legalHtml,membershipAcceptance,analyticsAllowed,paths as legalPaths} from './legal-v37.mjs';
 import {quoteCart} from './commerce-v35.mjs';
 import {createCampaignHandler,publicCatalogue} from './campaigns-v25.mjs';
 import http from 'node:http';
@@ -18,7 +18,7 @@ import {createCommunity} from './community-v7.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 // A single URL segment, not an API, product, media or static directory.
 const adminSlug=(process.env.ADMIN_PATH||'admin').trim().replace(/^\/+|\/+$/g,'');
-if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(adminSlug)||['api','urun','images','health','media','tasarla','hesabim','kvkk','mesafeli-satis-sozlesmesi','on-bilgilendirme-formu','iade-kosullari','iletisim'].includes(adminSlug.toLowerCase()))throw Error('ADMIN_PATH tek bir geçerli adres parçası olmalı (ör. /td-panel-7294).');
+if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(adminSlug)||['api','urun','images','health','media','tasarla','hesabim','kvkk','mesafeli-satis-sozlesmesi','on-bilgilendirme-formu','iade-kosullari','iletisim','uyelik-sozlesmesi','cerez-politikasi'].includes(adminSlug.toLowerCase()))throw Error('ADMIN_PATH tek bir geçerli adres parçası olmalı (ör. /td-panel-7294).');
 const adminPath='/'+adminSlug;
 const adminManifest=adminPath+'/manifest.webmanifest';
 const adminWorker=adminPath+'/sw.js';
@@ -60,7 +60,7 @@ const media=createMedia({sb,key,headers,dir,fail});
 let community;
 const files=createFiles({load:loadV7,save:saveV7,fail});
 const supportFile=path.join(dir,'support-v2.json');
-const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,quoteCart:b=>quoteCart(db,b,fail),orderLegal:(b,q,u,ship)=>orderLegal(db,b,q,u,ship,fail),sendResetMail,resetMailReady,sendVerifyMail,removeReviews:uid=>community.removeUserReviews(uid),onCustomerMessage:push.notifyMessage,
+const support=await createSupport({json,body,fail,auth,secure,files,products:()=>db.products,quoteCart:b=>quoteCart(db,b,fail),orderLegal:(b,q,u,ship)=>orderLegal(db,b,q,u,ship,fail),membershipAcceptance:b=>membershipAcceptance(db,b,fail),sendResetMail,resetMailReady,sendVerifyMail,removeReviews:uid=>community.removeUserReviews(uid),onCustomerMessage:push.notifyMessage,
  load:async()=>{if(remote){const rows=await (await sbreq(endpoint+'?id=eq.support-v2&select=payload')).json();return rows[0]?.payload;}try{return JSON.parse(await readFile(supportFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}},
  save:async next=>{if(remote){await sbreq(endpoint,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'support-v2',payload:next,updated_at:new Date().toISOString()})});}else{const tmp=supportFile+'.tmp';await writeFile(tmp,JSON.stringify(next));await rename(tmp,supportFile);}}
 });
@@ -93,6 +93,7 @@ if(mediaPattern.test(p)&&['GET','HEAD'].includes(m)){const visible=db.products.s
 if(p==='/health')return json(res,200,{ok:true});
 if(p.startsWith('/api/')){
 if(!['GET','HEAD'].includes(m)){if(req.headers['sec-fetch-site']==='cross-site')fail('İstek reddedildi.',403);if(req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.headers.host)fail('İstek reddedildi.',403);}if(!String(req.headers['content-type']||'').includes('application/json'))fail('JSON gerekli.',415);}
+if(m==='POST'&&['/api/community/event','/api/community/presence'].includes(p)&&!analyticsAllowed(db,req))return json(res,403,{error:'Analitik izni gerekli.'});
 if(await community(req,res,p,m))return;
 if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
