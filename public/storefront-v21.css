@@ -27,3 +27,24 @@
  body>header.nav>.nav-brand-live>.site-presence>#sitePresenceText{overflow-wrap:anywhere}
  body>header.nav>.campaign-banner{order:3}
 }
+
+/* V34 — clickable product names, compact footer and keyboard-safe mobile search. */
+.product-info h3 .product-title-link{display:block;color:inherit;overflow-wrap:anywhere}
+.product-info h3 .product-title-link:hover,.product-info h3 .product-title-link:focus-visible{color:var(--lime)}
+#searchDone[hidden]{display:none!important}
+@media(max-width:850px){
+ .search{min-width:0;scroll-margin-top:0}
+ .search input{flex:1;min-width:0;width:0;font-size:16px}
+ #searchDone{flex:none;border:0;border-radius:6px;background:var(--lime);color:var(--bg);padding:8px 10px;font-size:12px;font-weight:750;min-height:34px}
+ .td-search-active{scroll-behavior:auto}
+ .td-search-active .mobile-nav-v21,.td-search-active .support-toggle{visibility:hidden;pointer-events:none}
+ .td-search-active .search{border-color:var(--lime)}
+ /* The fixed menu already has its own body padding. Reserve only horizontal
+    room for the floating order button, not a second tall blank footer. */
+ body>footer{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:12px max(155px,5vw) 12px 5vw;min-height:76px;overflow-wrap:anywhere}
+ #siteReviews{padding-bottom:16px}
+}
+#showcaseLabel{background:none;border:0;padding:4px 0;text-align:left;color:inherit;font:inherit;letter-spacing:inherit;pointer-events:auto}
+#showcaseLabel:not(:disabled):hover{color:var(--lime)}
+#showcaseLabel:disabled{opacity:1;pointer-events:none;cursor:default}
+@media(max-width:850px){.filters{flex-wrap:wrap}.filters>.search{flex:1 0 100%;width:100%}}

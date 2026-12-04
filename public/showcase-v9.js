@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const wrap=(n,size)=>(n%size+size)%size;
 let cleanup=()=>{};
-export function showcaseUnavailable(){cleanup();const root=$('showcaseCards');if(!root)return;const p=document.createElement('p');p.className='showcase-empty';p.textContent='Vitrin yüklenemedi.';root.replaceChildren(p);$('showcasePrev').hidden=$('showcaseNext').hidden=$('showcaseControls').hidden=true;}
+export function showcaseUnavailable(){cleanup();const root=$('showcaseCards');if(!root)return;const p=document.createElement('p');p.className='showcase-empty';p.textContent='Vitrin yüklenemedi.';root.replaceChildren(p);$('showcasePrev').hidden=$('showcaseNext').hidden=$('showcaseControls').hidden=true;$('showcaseLabel').disabled=true;}
 export function mountShowcase(products,onOpen){
  cleanup();
  const art=$('heroArt'), stage=$('showcaseCards'), prev=$('showcasePrev'), next=$('showcaseNext'), controls=$('showcaseControls'), pause=$('showcasePause'), dots=$('showcaseDots'), label=$('showcaseLabel');
@@ -20,12 +20,13 @@ export function mountShowcase(products,onOpen){
  function tick(){if(!paused&&!document.hidden&&visible&&!hover&&!art.querySelector(':focus-visible')&&!document.querySelector('dialog[open]')&&!down)step(1);}
  function restart(){clearInterval(timer);if(n>1&&!paused)timer=setInterval(tick,5500);}
  function paintPause(){pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-pressed',String(paused));pause.setAttribute('aria-label',paused?'Otomatik geçişi başlat':'Otomatik geçişi durdur');}
- stage.replaceChildren();dots.replaceChildren();prev.hidden=next.hidden=controls.hidden=n<2;
+ stage.replaceChildren();dots.replaceChildren();prev.hidden=next.hidden=controls.hidden=n<2;label.disabled=!n;
  if(!n){const p=document.createElement('p');p.className='showcase-empty';p.textContent='Henüz vitrinde kartlık yok.';stage.append(p);label.textContent='Kartlık koleksiyonu';return;}
  if(n>=3)slots=[make(n-1,'left'),make(0,'center'),make(1,'right')];else if(n===2)slots=[make(0,'center'),make(1,'right')];else slots=[make(0,'center')];
  // Limit visual pagination for unusually large catalogues; label shows the product name.
  if(n<=15){for(let i=0;i<n;i++){const d=document.createElement('span');d.className='showcase-dot';dots.append(d);}}
  update();paintPause();restart();
+ listen(label,'click',()=>{if(!disposed&&typeof onOpen==='function')onOpen(rows[index]);});
  listen(prev,'click',()=>{step(-1);restart()});listen(next,'click',()=>{step(1);restart()});listen(pause,'click',()=>{paused=!paused;paintPause();restart()});
  listen(art,'pointerenter',e=>{if(e.pointerType==='mouse')hover=true});listen(art,'pointerleave',()=>{hover=false});
  listen(art,'keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);restart();}});
