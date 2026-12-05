@@ -338,10 +338,13 @@ $('#downloadBtn').onclick = () => {
   a.click();
 };
 
+let sendBusyV71=false,sendCompletedV71=false;
 $('#sendBtn').onclick = () => openDialog('#sendDialog');
 
 $('#submitForm').onsubmit = async (e) => {
   e.preventDefault();
+  if(sendBusyV71||sendCompletedV71)return;
+  sendBusyV71=true;
   const form = e.target;
   const button = form.querySelector('[type=submit]');
   button.disabled = true;
@@ -362,13 +365,20 @@ $('#submitForm').onsubmit = async (e) => {
     });
     const result = await r.json();
     if (!r.ok) throw Error(r.status===401?'Oturumun sona erdi. Çizimini kaybetmemek için önce PNG indir, ardından hesabına tekrar giriş yap.':(result.error || 'Gönderilemedi.'));
-    $('#submitStatus').textContent = 'Tasarım gönderildi. Referans: ' + result.id;
+    sendCompletedV71=true;
     status('Tasarım gönderildi: ' + result.id);
     form.reset();
+    form.hidden=true;
+    $('#sendIntroV71').hidden=true;
+    $('#sendDialog .dialog-head h2').textContent='Tasarım gönderildi';
+    $('#sendReferenceV71').textContent='Referans: #'+result.id;
+    $('#sendSuccessV71').hidden=false;
+    if($('#sendDialog').open)$('#goMyDesignsV71').focus();
   } catch (err) {
     $('#submitStatus').textContent = err.message;
   } finally {
-    button.disabled = false;
+    sendBusyV71=false;
+    button.disabled = sendCompletedV71;
   }
 };
 
