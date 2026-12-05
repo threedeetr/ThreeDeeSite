@@ -24,7 +24,7 @@ test('isolated HTTP server: security headers, admin access, cross-origin writes,
  // V70: real isolated HTTP flow, no production account or payment.
  const adminLogin=await req('/api/login','POST',{password:'test-only-password-long'},null,base);const adminCookie=adminLogin.headers.get('set-cookie').split(';')[0];
  const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9ZkAAAAASUVORK5CYII=';
- const sent=await req('/api/custom-designs/public','POST',{title:'Synthetic design',palette:['#111111'],sourceImage:png,processedImage:png},first);assert.equal(sent.status,201);const design=(await sent.json()).id,route='/api/custom-designs/'+design,preview='/api/custom-designs/preview/'+design;
+ const sent=await req('/api/custom-designs/public','POST',{title:'Synthetic design',palette:['#111111'],sourceImage:png,processedImage:png},first);assert.equal(sent.status,201);const design=(await sent.json()).id,route='/api/custom-designs/'+design,preview='/api/custom-designs/preview/'+design;const initialDesign=(await (await req('/api/custom-designs/mine','GET',undefined,first)).json()).items.find(x=>x.id===design);assert.equal(initialDesign.status,'review');assert.equal(initialDesign.canBuy,false);assert.equal(initialDesign.quotePrice,null);
  assert.equal((await req(route,'PUT',{status:'quoted',quotePrice:14900},first)).status,401);
  assert.equal((await req(route,'PUT',{status:'quoted'},adminCookie)).status,400);
  assert.equal((await req(route,'PUT',{status:'quoted',quotePrice:14900},adminCookie)).status,200);

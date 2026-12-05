@@ -3,3 +3,5 @@
 
 /* V36: text boxes scroll internally; no manual corner resize. */
 textarea{resize:none!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap}input:not([type=checkbox]):not([type=radio]):not([type=range]),select{min-width:0;max-width:100%;box-sizing:border-box}form,label{min-width:0}textarea:focus{outline-offset:2px}
+
+.send-success-v71{display:grid;justify-items:center;text-align:center;gap:10px;padding:14px 0 4px}.send-check-v71{display:grid;place-items:center;width:54px;height:54px;border:1px solid var(--lime);border-radius:50%;color:var(--lime);font-size:30px;font-weight:800}.send-success-v71 h3{font-size:20px;margin:0}.send-success-v71 p,.send-success-v71 small{margin:0;overflow-wrap:anywhere}.send-success-v71 .action{display:flex;justify-content:center;align-items:center;text-decoration:none;width:100%;box-sizing:border-box;min-height:46px;text-align:center;margin-top:8px}.send-review-v71{border:1px solid #a68e48;background:#302b1e;color:#f0d58b;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
