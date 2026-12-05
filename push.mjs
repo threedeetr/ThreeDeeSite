@@ -1,3 +1,4 @@
+import {retryDelivery} from './delivery-retry-v64.mjs';
 import webpush from 'web-push';
 import { ECDH, randomUUID } from 'node:crypto';
 
@@ -33,7 +34,7 @@ export async function createPush({load,save,json,body,fail,auth,transport=webpus
   }
   async function deliver(device,payload) {
     try {
-      await transport.sendNotification(device,JSON.stringify(payload),{vapidDetails,TTL:3600,urgency:'high',timeout:5000});
+      await retryDelivery(async()=>{if(!data.devices.some(d=>d.endpoint===device.endpoint))return;return transport.sendNotification(device,JSON.stringify(payload),{vapidDetails,TTL:3600,urgency:'high',timeout:5000});});
       return true;
     } catch(e) {
       if ([404,410].includes(e.statusCode)) {
