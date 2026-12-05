@@ -1,4 +1,4 @@
-import {bankSettings,validateBank} from './payment-v45.mjs';
+import {bankSettings,validateBank,preOrderPaymentTerms} from './payment-v45.mjs';
 import {makeSerial,createVersionedStore} from './integrity-v54.mjs';
 import {announcementList,publicAnnouncements,adminAnnouncements,validateAnnouncement} from './announcements-v52.mjs';
 import {legalState,validateLegal,legalPublic,legalToken,orderLegal,legalHtml,membershipAcceptance,analyticsAllowed,paths as legalPaths} from './legal-v37.mjs';
@@ -111,7 +111,7 @@ if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
 if(p==='/api/announcements'&&m==='GET')return json(res,200,{items:publicAnnouncements(db)});
 if(p==='/api/legal'&&m==='GET')return json(res,200,legalPublic(db));
-if(p==='/api/cart/quote'&&m==='POST'){const q=quoteCart(db,await body(req),fail,support.stockUsage()),l=legalState(db);return json(res,200,{...q,legalReady:l.published,ready:q.ready&&l.published,legalRevision:l.revision,legalToken:legalToken(q,l.revision)});}
+if(p==='/api/cart/quote'&&m==='POST'){const q=quoteCart(db,await body(req),fail,support.stockUsage()),l=legalState(db);const {payment,paymentTerms,...publicQuote}=q;return json(res,200,{...publicQuote,payment:payment?{method:payment.method}:null,paymentTerms:preOrderPaymentTerms(payment),legalReady:l.published,ready:q.ready&&l.published,legalRevision:l.revision,legalToken:legalToken(q,l.revision)});}
 if(p==='/api/catalog'&&m==='GET'){const pub=publicCatalogue(db);return json(res,200,{settings:db.settings,products:pub.products.filter(x=>x.active).map(p=>{const remaining=Number.isInteger(p.stockTotal)?Math.max(0,p.stockTotal-(support.stockUsage()[p.id]||0)):null;const {stockTotal,...rest}=p;return {...rest,remaining,stock:remaining===0&&p.stock==='available'?'soldout':p.stock};}),campaigns:pub.publicCampaigns,salesCounts:support.salesCounts(),ratings:community.ratings()});}
 if(p==='/api/login-options'&&m==='GET')return json(res,200,{totp:!!totpSecret});
 if(p==='/api/custom-designs/mine'&&m==='GET'){const u=support.customer(req);if(!u)fail('Giriş yap.',401);const store=await loadCustomDesigns();return json(res,200,{items:(store.items||[]).filter(x=>x.uid===u.id).map(({id,title,status,createdAt,updatedAt})=>({id,title,status,createdAt,updatedAt}))});}

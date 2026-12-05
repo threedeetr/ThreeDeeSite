@@ -27,8 +27,15 @@ const initialized=new WeakSet();
 export function openModal(dialog){
   if(dialog.open)return;
   if(!initialized.has(dialog)){
-    // Backdrop and Escape must not dismiss the dialog; use its close button.
-    dialog.addEventListener('cancel',e=>e.preventDefault());
+    // Product details are keyboard-dismissible unless a review has unsaved input.
+    // Other dialogs retain their existing protection.
+    dialog.addEventListener('cancel',e=>{
+      e.preventDefault();
+      if(dialog.id!=='detail')return;
+      const review=dialog.querySelector('.review-form');
+      if(review&&(review.querySelector('textarea')?.value.trim()||review.querySelector('input[type=file]')?.files?.length||review.querySelector('.star-choice[aria-pressed="false"]')||review.querySelector('button[type=submit]:disabled,button.primary:disabled')))return;
+      closeModal(dialog);
+    });
     dialog.addEventListener('close',()=>release(dialog));
     initialized.add(dialog);
   }
