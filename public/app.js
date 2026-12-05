@@ -1,10 +1,10 @@
 import {sortProducts} from './sort-v21.js';
-import {mountShowcase,showcaseUnavailable} from './showcase-v9.js?v=34';
+import {mountShowcase,showcaseUnavailable} from './showcase-v9.js?v=63';
 import {track,mountReviews,loadRatings,ratingLabel} from './community-v7.js?v=40';
 import {startPresence,setViewedProduct,paintPresence} from './presence-v8.js?v=46';
 import {api as customerApi} from './support-common.js';
 import {openModal,closeModal} from './modal.js';
-import {setPaymentProduct} from './pos-v11.js?v=47';
+import {setPaymentProduct} from './pos-v11.js?v=62';
 const $=s=>document.querySelector(s);
 // Public labels only: keep saved categories and custom settings unchanged.
 const translatedCategories=new Map(Object.entries({gaming:'Oyun',minimal:'Sade',minimalist:'Sade',all:'Tümü',humor:'Mizah',featured:'Öne çıkanlar',new:'Yeni gelenler'}));
