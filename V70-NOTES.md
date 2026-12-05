@@ -1,0 +1,6 @@
+# V70 müşteri testleri
+- Alt navigasyon tasarla bağlantısını da seçili gösterir. Giriş ekranı tasarım bağlamında açılır ve giriş tamamlanınca stüdyoya gider.
+- Admin bölüm değişimlerinde URL/history girdisi, geri/ileri ve yenilemede aynı bölüm. Ürün düzenleme penceresi kendi history girdisini alır. Stüdyo dönüş bağlantıları özel tasarımlara gider. Hesabım alt bölümleri geri/ileri ile izlenebilir.
+- Sepette gösterilen birim fiyat ve tutar aynı sunucu teklifiyle güncellenir, görünür sepet altı saniyede bir yeniden fiyatlanır. Sipariş öncesi sunucu tutar/yasal token doğrulaması devam eder.
+- Özel tasarım görseli sahibi/admin için kimlik kontrollü ve no-store uç noktadan gelir. Teklif fiyatı kuruş olarak admin tarafından girilir. Özel tasarım tek adetlik sabit teklif olarak normal sepete ve IBAN akışına dahil edilir. Kampanya yüzdeleri özel teklif satırını değiştirmez, kargo kuralları mevcut şekilde uygulanır. İlk sipariş, fiyat revizyonu ve stok kontrolü aynı sipariş oluşturma kuyruğunda çalışır. Aktif sipariş varsa ikinci satın alma engellenir; ödenmemiş iptal sonrası teklif tekrar kullanılabilir. Sipariş geçmişi olan görsel silinmez/değiştirilmez. Mevcut quoted kayıtların fiyatını yönetici girmeli; tahmin edilmez.
+- Canlı müşteri verileri değişmedi; gerçek mobil tarayıcı ve üretim ödeme teslimi ayrıca test edilmelidir.
