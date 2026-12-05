@@ -1,3 +1,4 @@
+import {reportRange,salesReport} from './sales-v65.mjs';
 import {orderEvents,persistOrderNotices,lowStockRows,lowStockCrossings} from './order-notices-v61.mjs';
 import {reservationTimes,canExpire,expireReservations,hasPaid,refundRemaining,unresolvedPayment,canReportReceipt,confirmRejectedReservation,checkCancellation,refundInput,validateRefund} from './order-safety-v59.mjs';
 import {delivery,orderStatuses} from './commerce-v35.mjs';
@@ -81,6 +82,7 @@ export async function createSupport({load,save,json,body,fail,auth,secure,files,
   }
   const requestMatch=p.match(/^\/api\/support\/admin\/web-orders\/([a-f0-9-]{36})\/request$/);
   if(requestMatch&&m==='PUT'){const b=await body(req),answer=String(b.answer||'').trim();if(!answer||answer.length>1000||!['resolved','rejected'].includes(b.state))fail('Sonuç ve açıklama gerekli.');await update(d=>{const o=(d.webOrders||[]).find(x=>x.id===requestMatch[1]);if(!o||o.request?.state!=='open')fail('Açık talep bulunamadı.',404);o.request={...o.request,state:b.state,answer,answeredAt:new Date().toISOString()};o.updatedAt=o.request.answeredAt;});return reply(200,{ok:true});}
+  if(p==='/api/support/admin/sales-report'&&m==='GET'){const range=reportRange(new URL(req.url,'http://localhost').searchParams,fail,now());return reply(200,salesReport(data,range));}
   if(p==='/api/support/admin/web-orders'&&m==='GET')return reply(200,{orders:(data.webOrders||[]).slice().reverse()});
   const refundMatch=p.match(/^\/api\/support\/admin\/web-orders\/([a-f0-9-]{36})\/refunds$/);
   if(refundMatch&&m==='POST'){const b=await body(req),input=refundInput(b,fail);const order=(data.webOrders||[]).find(o=>o.id===refundMatch[1]);if(!order)fail('Sipariş bulunamadı.',404);validateRefund(order,input,fail);if(!b.file||!['application/pdf','image/jpeg','image/png','image/webp'].includes(b.file.type)||typeof b.file.base64!=='string'||b.file.base64.length>4_000_000)fail('En fazla 3 MB PDF veya görsel iade dekontu gerekli.');const proof=await files.put(b.file);try{await update(d=>{const o=(d.webOrders||[]).find(o=>o.id===refundMatch[1]);if(!o||!auth(req))fail('Sipariş bulunamadı veya oturum sona erdi.',404);validateRefund(o,input,fail);if((d.webOrders||[]).some(x=>(x.refunds||[]).some(r=>r.reference===input.reference)))fail('Bu banka iade referansı başka bir kayıtta kullanılmış.',409);const at=new Date(now()).toISOString();o.refunds??=[];o.refunds.push({...input,id:randomUUID(),at,proof});o.updatedAt=at;});}catch(e){await files.remove(proof).catch(()=>{});throw e;}return reply(201,{ok:true});}
