@@ -1,4 +1,5 @@
 import {bankSettings,validateBank} from './payment-v45.mjs';
+import {announcementList,publicAnnouncements,adminAnnouncements,validateAnnouncement} from './announcements-v52.mjs';
 import {legalState,validateLegal,legalPublic,legalToken,orderLegal,legalHtml,membershipAcceptance,analyticsAllowed,paths as legalPaths} from './legal-v37.mjs';
 import {quoteCart} from './commerce-v35.mjs';
 import {createCampaignHandler,publicCatalogue} from './campaigns-v25.mjs';
@@ -98,6 +99,7 @@ if(m==='POST'&&p==='/api/community/event'&&!analyticsAllowed(db,req))return json
 if(await community(req,res,p,m))return;
 if(await push.handle(req,res,p,m))return;
 if(await support(req,res,p,m))return;
+if(p==='/api/announcements'&&m==='GET')return json(res,200,{items:publicAnnouncements(db)});
 if(p==='/api/legal'&&m==='GET')return json(res,200,legalPublic(db));
 if(p==='/api/cart/quote'&&m==='POST'){const q=quoteCart(db,await body(req),fail,support.stockUsage()),l=legalState(db);return json(res,200,{...q,legalReady:l.published,ready:q.ready&&l.published,legalRevision:l.revision,legalToken:legalToken(q,l.revision)});}
 if(p==='/api/catalog'&&m==='GET'){const pub=publicCatalogue(db);return json(res,200,{settings:db.settings,products:pub.products.filter(x=>x.active).map(p=>{const remaining=Number.isInteger(p.stockTotal)?Math.max(0,p.stockTotal-(support.stockUsage()[p.id]||0)):null;const {stockTotal,...rest}=p;return {...rest,remaining,stock:remaining===0&&p.stock==='available'?'soldout':p.stock};}),campaigns:pub.publicCampaigns,salesCounts:support.salesCounts(),ratings:community.ratings()});}
@@ -107,6 +109,10 @@ if(p==='/api/custom-designs/public'&&m==='POST'){if(!support.customer(req))fail(
 if(p==='/api/login'&&m==='POST'){if(!adminEnabled)fail('Admin ortam değişkenleri ayarlanmamış.',503);const ip=req.socket.remoteAddress||'unknown';let a=attempts.get(ip)||{count:0,until:Date.now()+600000};if(a.until<Date.now())a={count:0,until:Date.now()+600000};if(a.count>=8)fail('Çok fazla giriş denemesi. 10 dakika sonra tekrar dene.',429);let b=await body(req);if(!safe(hmac(String(b.password||'')),hmac(pass))){a.count++;attempts.set(ip,a);fail('Şifre yanlış.',401);}if(totpSecret&&!(await consumeTotp(b.otp))){a.count++;attempts.set(ip,a);fail('Doğrulama kodu yanlış veya kullanılmış.',401);}attempts.delete(ip);let token=(Date.now()+8*3600000)+'.'+randomBytes(12).toString('hex');return json(res,200,{ok:true},{'Set-Cookie':cookie(req,token+'.'+hmac(token+(totpSecret?'.'+totpSecret:'')),28800)});}
 if(p==='/api/logout'&&m==='POST')return json(res,200,{ok:true},{'Set-Cookie':cookie(req,'',0)});
 if(!auth(req))fail('Giriş yapmalısın.',401);
+if(p==='/api/admin/announcements'&&m==='GET')return json(res,200,{items:adminAnnouncements(db)});
+if(p==='/api/admin/announcements'&&m==='POST'){const b=await body(req);const id=randomUUID();await mutate(d=>{const items=announcementList(d);if(items.length>=50)fail('En fazla 50 duyuru saklanabilir. Eskilerini sil.');d.announcementsV52=[validateAnnouncement(b,null,id,fail),...items];});return json(res,201,{items:adminAnnouncements(db)});}
+const announcementMatch=p.match(/^\/api\/admin\/announcements\/([a-zA-Z0-9-]{1,80})$/);
+if(announcementMatch&&['PUT','DELETE'].includes(m)){const b=await body(req);await mutate(d=>{const items=announcementList(d),i=items.findIndex(a=>a.id===announcementMatch[1]);if(i<0)fail('Duyuru bulunamadı.',404);if(m==='DELETE')d.announcementsV52=items.filter((_,j)=>j!==i);else d.announcementsV52=items.map((a,j)=>j===i?validateAnnouncement(b,a,a.id,fail):a);});return json(res,200,{items:adminAnnouncements(db)});}
 if(p==='/api/admin/payment'&&m==='GET')return json(res,200,bankSettings(db));
 if(p==='/api/admin/payment'&&m==='PUT'){const next=validateBank(await body(req),fail);await mutate(d=>{d.paymentV45=next;});return json(res,200,bankSettings(db));}
 if(p==='/api/admin/legal'&&m==='GET')return json(res,200,legalState(db));

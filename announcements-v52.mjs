@@ -1,0 +1,13 @@
+export function initialAnnouncements(){return [{id:'payment-welcome-v52',revision:1,title:'Ödeme hakkında küçük bir bilgilendirme',message:'Şimdilik ödemeler Havale / EFT / FAST ile alınmaktadır.\nSiparişini oluşturduktan sonra banka bilgilerini görebilir, ödemenin ardından dekontunu yükleyebilirsin. Ödeme doğrulandıktan sonra siparişin hazırlanır.',kind:'info',enabled:true,requiresBank:true,start:'',end:'',action:'',createdAt:'2026-12-05T00:00:00.000Z',updatedAt:'2026-12-05T00:00:00.000Z'}]}
+
+export function announcementList(db){return Array.isArray(db.announcementsV52)?db.announcementsV52:initialAnnouncements()}
+
+export function announcementStatus(a,db,now=Date.now()){if(!a.enabled)return 'disabled';if(a.end&&Date.parse(a.end)<=now)return 'expired';if(a.start&&Date.parse(a.start)>now)return 'scheduled';if(a.requiresBank&&!(db.paymentV45?.enabled===true&&db.settings?.nativeOrdersEnabled===true))return 'bank-disabled';return 'active'}
+
+export function publicAnnouncements(db,now=Date.now()){return announcementList(db).filter(a=>announcementStatus(a,db,now)==='active').sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(({id,revision,title,message,kind,action,end})=>({id,revision,title,message,kind,action,end}))}
+
+export function parseAnnouncementDate(v,fail){if(v===''||v==null)return '';if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))fail('Tarih ve saat geçersiz.');const d=new Date(v+':00+03:00');if(!Number.isFinite(d.getTime())||new Date(d.getTime()+10800000).toISOString().slice(0,16)!==v)fail('Tarih ve saat geçersiz.');return d.toISOString()}
+
+export function validateAnnouncement(b,old,id,fail,now=Date.now()){if(!b||typeof b!=='object'||Array.isArray(b))fail('Geçersiz duyuru.');const title=typeof b.title==='string'?b.title.trim():'',message=typeof b.message==='string'?b.message.trim():'';if(!title||title.length>100||!message||message.length>1200)fail('Başlık (1–100) ve mesaj (1–1200 karakter) gerekli.');if(!['info','campaign','news'].includes(b.kind)||!['','collection','design'].includes(b.action))fail('Duyuru türü veya bağlantısı geçersiz.');const start=parseAnnouncementDate(b.start,fail),end=parseAnnouncementDate(b.end,fail);if(start&&end&&Date.parse(end)<=Date.parse(start))fail('Bitiş, başlangıçtan sonra olmalı.');return {id,revision:old?old.revision+(b.repeat===true?1:0):1,title,message,kind:b.kind,action:b.action,enabled:b.enabled===true,requiresBank:b.requiresBank===true,start,end,createdAt:old?.createdAt||new Date(now).toISOString(),updatedAt:new Date(now).toISOString()}}
+
+export function adminAnnouncements(db,now=Date.now()){return announcementList(db).map(a=>({...a,status:announcementStatus(a,db,now)}))}
