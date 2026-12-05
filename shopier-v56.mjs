@@ -14,11 +14,13 @@ export function createShopierClient({token=process.env.SHOPIER_PAT,fetchImpl=glo
  }
  return Object.freeze({
   listProducts:()=>request('GET','/products'),
+  productPage:page=>request('GET','/products?limit=50&page='+id(page)),
   probeProducts:()=>request('GET','/products?limit=1&page=1'),
   getProduct:value=>request('GET','/products/'+id(value)),
   createProduct:payload=>request('POST','/products',payload),
   updateProduct:(value,payload)=>request('PUT','/products/'+id(value),payload),
   listOrders:()=>request('GET','/orders'),
+  probeOrders:()=>request('GET','/orders?limit=1&page=1'),
   getOrder:value=>request('GET','/orders/'+id(value))
  });
 }
