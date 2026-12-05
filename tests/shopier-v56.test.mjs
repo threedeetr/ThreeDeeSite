@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createShopierClient,shopierProductId,cataloguePreview,shopierReady} from '../shopier-v56.mjs';
+import {createShopierClient,shopierProductId,cataloguePreview,shopierReady,shopierConnection} from '../shopier-v56.mjs';
 test('Shopier credentials remain server-side; request uses fixed HTTPS endpoint',async()=>{
  let call;
  const client=createShopierClient({token:'test-token',fetchImpl:async(url,options)=>{call={url,options};return new Response(JSON.stringify({id:'123'}),{status:200});}});
@@ -24,3 +24,6 @@ test('preview avoids duplicates and does not publish inactive products',()=>{
  const items=cataloguePreview([{...base,id:'a',shopUrl:'https://shopier.com/123'},{...base,id:'b'},{...base,id:'c',active:false}],{a:3});
  assert.deepEqual(items.map(x=>x.action),['verify-existing','needs-match','skip']);assert.equal(items[0].remaining,2);
 });
+
+test('connection probe never writes and returns only safe status',async()=>{const result=await shopierConnection({env:{SHOPIER_PAT:'secret'},fetchImpl:async(url,options)=>{assert.equal(options.method,'GET');assert.equal(url,'https://api.shopier.com/v1/products?limit=1&page=1');return new Response(JSON.stringify([{id:'123',title:'private'}]),{status:200});}});assert.deepEqual(result,{configured:true,connected:true,reason:'ok'});});
+test('invalid token and missing token fail closed',async()=>{assert.deepEqual(await shopierConnection({env:{}}),{configured:false,connected:false,reason:'not_configured'});assert.deepEqual(await shopierConnection({env:{SHOPIER_PAT:'secret'},fetchImpl:async()=>new Response('secret',{status:401})}),{configured:true,connected:false,reason:'unauthorized'});});
