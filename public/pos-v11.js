@@ -53,7 +53,7 @@ export function setPaymentProduct(products,settings){
  }
  return product;
 }
-function metrics(){const top=parseFloat(getComputedStyle(stage).top)||0;return {top,travel:Math.max(1,root.offsetHeight-stage.offsetHeight)};}
+let cachedMetrics=null;function measureStage(){cachedMetrics={top:parseFloat(getComputedStyle(stage).top)||0,travel:Math.max(1,root.offsetHeight-stage.offsetHeight)};}function metrics(){if(!cachedMetrics||!('ResizeObserver' in window))measureStage();return cachedMetrics;}
 function update(){
  pending=false;
  // Read geometry before writing presentation. Stable svh avoids mobile URL-bar resize jumps.
@@ -66,8 +66,8 @@ function update(){
  arrow.style.opacity=String(1-clamp(p/.18));arrow.disabled=p>.14;
 }
 function schedule(){if(document.body.classList.contains('td-product-page')||document.body.classList.contains('td-account-page'))return;if(!pending){pending=true;requestAnimationFrame(update);}}
-function measureHeader(){const h=Math.ceil(nav.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--pos-nav',`${h}px`);schedule();}
-if('ResizeObserver' in window)new ResizeObserver(measureHeader).observe(nav);
+function measureHeader(){const h=Math.ceil(nav.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--pos-nav',`${h}px`);measureStage();schedule();}
+if('ResizeObserver' in window){const observer=new ResizeObserver(measureHeader);observer.observe(nav);observer.observe(root);observer.observe(stage);}
 addEventListener('scroll',schedule,{passive:true});addEventListener('resize',measureHeader,{passive:true});addEventListener('pageshow',schedule);reduce.addEventListener('change',schedule);
 arrow.addEventListener('click',()=>{const {top,travel}=metrics();window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top-top+travel*.86,behavior:reduce.matches?'instant':'smooth'});});
 next.addEventListener('click',()=>document.querySelector('#hero').scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'start'}));
