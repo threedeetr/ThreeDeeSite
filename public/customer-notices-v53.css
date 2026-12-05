@@ -1,0 +1,20 @@
+/* V53 — member inbox and admin customer notifications */
+.td-notice-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.td-notice-head>div{flex:1 1 180px;min-width:0}.td-notice-head h2{font-size:20px;line-height:1.25;margin:0 0 6px}.td-notice-head p{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+.td-notice-head button{min-height:40px;white-space:normal}.td-notice-list{display:grid;gap:12px;min-width:0}
+.td-notice-card{display:grid;gap:10px;padding:15px;border:1px solid var(--line,#383d32);border-radius:12px;background:#171a15;min-width:0}
+.td-notice-card.unread{border-left:3px solid var(--lime,#d8ff35);background:#20251a}
+.td-notice-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.td-notice-card h3{font-size:17px;line-height:1.3;margin:0;overflow-wrap:anywhere}.td-notice-card small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.td-notice-kind{font-size:11px;font-weight:700;color:var(--lime,#d8ff35);text-transform:uppercase;letter-spacing:.4px}
+.td-notice-card .td-notice-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:0;font-size:14px;color:var(--ink)}
+.td-notice-card>.mini{justify-self:start;max-width:100%;white-space:normal}.td-notice-empty{padding:18px 12px;color:var(--muted);margin:0;border:1px dashed var(--line);border-radius:10px}
+.td-notice-tab{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.td-notice-badge{font-size:10px;font-weight:800;border-radius:20px;padding:2px 5px;min-width:18px;text-align:center;background:var(--lime,#d8ff35);color:#111;line-height:1.4}
+.mobile-nav-v21 [data-mobile-nav=account].td-notice-unread{position:relative}.mobile-nav-v21 [data-mobile-nav=account].td-notice-unread::after{content:'';position:absolute;top:5px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--lime,#d8ff35);border:1px solid #111}
+#noticeAdminFormV53{max-width:760px;margin:0 0 24px}#noticeMemberPickV53{display:grid;gap:12px}#noticeAudienceCountV53{margin:0;font-size:13px}#noticeSendStatusV53{margin:0;overflow-wrap:anywhere}.td-notice-history-head{margin-top:24px}
+#customerNoticeStatusV53:empty,#customerAnnStatusV53:empty{display:none}
+@media(max-width:850px){.account-page .account-tabs .td-notice-tab{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}.td-notice-head button{flex:0 1 auto}.td-notice-card{padding:12px}}
+@media(min-width:851px){.account-page .account-tabs .td-notice-tab{justify-content:space-between}}
+
+#accountToggle.td-notice-unread{position:relative}#accountToggle.td-notice-unread::after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--lime,#d8ff35);border:1px solid #111}
