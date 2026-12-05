@@ -1,5 +1,5 @@
 import {createCartStore,quoteNotice} from './cart-store-v55.js';
-import {customerPayment} from './payment-v45.js?v=59';
+import {customerPayment} from './payment-v45.js?v=64';
 import {openModal,closeModal} from './modal.js';
 const $=s=>document.querySelector(s),el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const dialog=$('#cartDialog'),form=$('#cartDelivery'),status=$('#cartStatus');let catalogue=[],cart=[],quote=null,code='',epoch=0,submitting=false,key=null,loaded=false,deliveryOwner=null,cartRev=-1,cartReady=false;

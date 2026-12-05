@@ -1,5 +1,5 @@
 import {setNoticeUser,selectNoticeTab} from './customer-notices-v53.js?v=54';
-import {customerPayment} from './payment-v45.js?v=59';
+import {customerPayment} from './payment-v45.js?v=64';
 import {downloadLegal} from './legal-receipt-v37.js';
 import {openModal,closeModal} from './modal.js';
 import {$,api,showMessages,readAttachment,node} from './support-common.js';
