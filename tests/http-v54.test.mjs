@@ -21,4 +21,24 @@ test('isolated HTTP server: security headers, admin access, cross-origin writes,
  const legal=await (await req('/api/legal')).json();const register=async email=>{const r=await req('/api/support/register','POST',{name:'Synthetic test',email,password:'synthetic-long-password',membershipRevision:legal.membershipRevision,membershipAccepted:true});assert.equal(r.status,201);return r.headers.get('set-cookie').split(';')[0];};
  const first=await register('first@example.invalid'),second=await register('second@example.invalid');const orderResponse=await req('/api/support/web-orders','POST',{items,code:'',key:randomUUID(),expectedTotal:q.total,delivery:{recipient:'Synthetic test',phone:'05000000000',city:'Test city',district:'Test district',address:'Test address number 1',note:''},confirm:true,preInfo:true,saleTerms:true,legalRevision:q.legalRevision,legalToken:q.legalToken},first);assert.equal(orderResponse.status,201);const {order}=await orderResponse.json();assert.equal(order.payment.iban,iban);assert.equal(order.payment.holder,'Synthetic test holder');assert.ok(!order.legal.documents.satis.text.includes(iban));assert.equal((await req('/api/support/web-orders/'+order.id,'GET',undefined,second)).status,404);const own=await req('/api/support/web-orders/'+order.id,'GET',undefined,first);assert.equal(own.status,200);assert.equal((await own.json()).order.payment.iban,iban);
 
+ // V70: real isolated HTTP flow, no production account or payment.
+ const adminLogin=await req('/api/login','POST',{password:'test-only-password-long'},null,base);const adminCookie=adminLogin.headers.get('set-cookie').split(';')[0];
+ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9ZkAAAAASUVORK5CYII=';
+ const sent=await req('/api/custom-designs/public','POST',{title:'Synthetic design',palette:['#111111'],sourceImage:png,processedImage:png},first);assert.equal(sent.status,201);const design=(await sent.json()).id,route='/api/custom-designs/'+design,preview='/api/custom-designs/preview/'+design;
+ assert.equal((await req(route,'PUT',{status:'quoted',quotePrice:14900},first)).status,401);
+ assert.equal((await req(route,'PUT',{status:'quoted'},adminCookie)).status,400);
+ assert.equal((await req(route,'PUT',{status:'quoted',quotePrice:14900},adminCookie)).status,200);
+ const mine=await (await req('/api/custom-designs/mine','GET',undefined,first)).json();assert.equal(mine.items[0].quotePrice,14900);assert.equal(mine.items[0].canBuy,true);assert.equal(mine.items[0].image,preview);
+ const photo=await req(preview,'GET',undefined,first);assert.equal(photo.status,200);assert.equal(photo.headers.get('content-type'),'image/png');assert.equal(photo.headers.get('cache-control'),'private, no-store');assert.equal(Buffer.from(await photo.arrayBuffer()).toString('base64'),png.split(',')[1]);assert.equal((await req(preview,'GET',undefined,second)).status,404);assert.equal((await req(preview)).status,404);
+ const designItems=[{id:'design:'+design,quantity:1,price:1}];const dq=async c=>req('/api/cart/quote','POST',{items:designItems},c);
+ assert.equal((await dq(second)).status,404);assert.equal((await dq()).status,401);
+ const before=await (await dq(first)).json();assert.equal(before.lines[0].unit,14900);assert.equal(before.total,17400);
+ assert.equal((await req(route,'PUT',{status:'quoted',quotePrice:15900},adminCookie)).status,200);
+ const after=await (await dq(first)).json();assert.equal(after.lines[0].unit,15900);assert.equal(after.total,18400);
+ const purchase=q=>({items:designItems,key:randomUUID(),expectedTotal:q.total,delivery:{recipient:'Synthetic test',phone:'05000000000',city:'Test city',district:'Test district',address:'Test address number 1',note:''},confirm:true,preInfo:true,saleTerms:true,legalRevision:q.legalRevision,legalToken:q.legalToken});
+ assert.equal((await req('/api/support/web-orders','POST',purchase(before),first)).status,409);
+ const pair=await Promise.all([req('/api/support/web-orders','POST',purchase(after),first),req('/api/support/web-orders','POST',purchase(after),first)]);assert.deepEqual(pair.map(r=>r.status).sort(),[201,409]);
+ const customOrder=(await pair.find(r=>r.status===201).json()).order;assert.equal(customOrder.lines[0].designId,design);assert.equal(customOrder.total,18400);assert.equal(customOrder.payment.iban,iban);
+ assert.equal((await req(route,'DELETE',{},adminCookie)).status,409);assert.equal((await req(route,'PUT',{status:'quoted',quotePrice:20000},adminCookie)).status,409);assert.equal((await (await req('/api/custom-designs/mine','GET',undefined,first)).json()).items[0].canBuy,false);
+
 });
