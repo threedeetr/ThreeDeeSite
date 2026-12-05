@@ -1,11 +1,13 @@
 {
   "name": "threedee-card-store",
-  "version": "7.0.0",
+  "version": "54.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/admin.js && node --check support.mjs && node --check public/support-common.js && node --check public/support-client.js && node --check public/support-admin.js && node --check push.mjs && node --check public/admin-pwa.js && node --check public/admin-sw.js && node --check community-v7.mjs && node --check files-v7.mjs && node --check public/community-v7.js && node --check public/community-admin-v7.js"
+    "check": "node scripts/check-v54.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "prestart": "npm run check && npm test"
   },
   "engines": {
     "node": ">=22"

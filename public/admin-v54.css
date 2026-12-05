@@ -1,0 +1,33 @@
+/* V54 — mobile controls and spacing. */
+.admin-main [hidden],#editor [hidden]{display:none!important}
+.admin-main .admin-content>section,.admin-main .admin-content>form{min-width:0;overflow-wrap:anywhere}
+.admin-main .admin-nav-item.pill{min-height:44px}
+.admin-main .admin-nav-text{min-width:0;overflow-wrap:anywhere}
+.admin-main .admin-form :is(label,small,p),#editor .admin-form :is(label,small,p){min-width:0;overflow-wrap:anywhere}
+.admin-main .admin-form :is(input,select,textarea),#editor .admin-form :is(input,select,textarea){max-width:100%}
+.admin-main .admin-form>p:empty,#editor .admin-form>p:empty{display:none}
+.admin-main .td-ann-admin-card,.admin-main .td-notice-card{min-width:0}
+.admin-main #noticeMemberPickV53{gap:14px}
+.admin-main #noticeAdminFormV53,.admin-main #annFormV52{gap:16px}
+.admin-main .web-order-card :is(p,small),.admin-main .admin-item small{overflow-wrap:anywhere}
+.admin-main .admin-item>div{min-width:0}
+.admin-main .admin-item .item-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){
+ .admin-topbar{gap:8px;padding-inline:10px}
+ .admin-topbar .admin-brand{min-width:0;white-space:nowrap;font-size:clamp(15px,4.5vw,20px);gap:6px}
+ .admin-topbar .brand-logo{width:29px;height:29px;flex:none}
+ .admin-topbar .subtle,.admin-topbar .admin-logout{flex-shrink:0}
+ .admin-content{padding:16px 12px 36px}
+ .admin-main .admin-page-head{align-items:flex-start;flex-wrap:wrap;gap:10px}
+ .admin-main .admin-page-head>div{min-width:0;flex:1 1 180px}
+ .admin-main .admin-page-head .primary{white-space:normal;min-height:44px}
+ .admin-main .admin-item{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;padding:12px}
+ .admin-main .admin-item .item-actions{grid-column:2;justify-content:flex-start}
+ .admin-main .admin-item .item-actions .mini{flex:1 1 75px;min-height:40px}
+ .admin-main .admin-form .form-grid,#editor .form-grid{gap:12px}
+ .admin-main .admin-form label,#editor .admin-form label{gap:8px}
+ .admin-main .td-ann-admin-actions,.admin-main .td-notice-head{gap:10px}
+ .admin-main .admin-settings-card,.admin-main .admin-order-tools{padding:14px}
+ .admin-main .mini,.admin-main .primary,#editor .mini,#editor .primary{min-height:44px}
+ .admin-main .admin-sidebar{overscroll-behavior:contain}
+}

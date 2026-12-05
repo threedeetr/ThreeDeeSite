@@ -1,0 +1,20 @@
+/* V54 — mobile account navigation. */
+.account-nav-v54{display:none}
+.account-page [data-account-section]{min-width:0;overflow-wrap:anywhere}
+.account-page [data-account-section] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-width:0}
+.account-page textarea{resize:none}
+@media(max-width:850px){
+ .account-page #accountContent{grid-template-columns:minmax(0,1fr);gap:14px}
+ .account-page .account-tabs{display:none}
+ .account-page .account-nav-v54{display:grid;gap:7px;padding:12px;background:#191b17;border:1px solid #383d32;border-radius:12px}
+ .account-nav-v54 label{font-size:12px;color:var(--muted);font-weight:650}
+ .account-nav-v54 select{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #44483d;border-radius:9px;background:#111410;color:var(--ink);font:inherit;font-size:16px}
+ .account-page [data-account-section]{padding:14px}
+ .account-page .account-greeting{gap:10px;flex-wrap:wrap}
+ .account-page .account-greeting .mini{min-height:40px}
+ .account-page .td-notice-head{gap:10px}
+ .account-page .td-notice-head button{min-height:44px}
+ .account-page .account-item{gap:10px}
+ .account-page .account-order-line>*{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.account-page *{scroll-behavior:auto}}
