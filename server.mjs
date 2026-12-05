@@ -1,3 +1,4 @@
+import {shopierAccess,shopierCatalogue} from './shopier-v57.mjs';
 import {shopierConnection,shopierReady} from './shopier-v56.mjs';
 import {bankSettings,validateBank,preOrderPaymentTerms} from './payment-v45.mjs';
 import {makeSerial,createVersionedStore} from './integrity-v54.mjs';
@@ -121,6 +122,8 @@ if(p==='/api/login'&&m==='POST'){if(!adminEnabled)fail('Admin ortam değişkenle
 if(p==='/api/logout'&&m==='POST'){adminSessions.delete(adminToken(req));return json(res,200,{ok:true},{'Set-Cookie':cookie(req,'',0)});}
 if(!auth(req))fail('Giriş yapmalısın.',401);
 if(p==='/api/admin/shopier/connection'&&m==='GET'){const result=await shopierConnection();return json(res,200,result,{'Cache-Control':'no-store'});}
+if(p==='/api/admin/shopier/access'&&m==='GET')return json(res,200,await shopierAccess(),{'Cache-Control':'no-store'});
+if(p==='/api/admin/shopier/catalogue'&&m==='GET')return json(res,200,await shopierCatalogue(db.products,support.stockUsage()),{'Cache-Control':'no-store'});
 if(p==='/api/admin/announcements'&&m==='GET')return json(res,200,{items:adminAnnouncements(db)});
 if(p==='/api/admin/announcements'&&m==='POST'){const b=await body(req);const id=randomUUID();await mutate(d=>{const items=announcementList(d);if(items.length>=50)fail('En fazla 50 duyuru saklanabilir. Eskilerini sil.');d.announcementsV52=[validateAnnouncement(b,null,id,fail),...items];});return json(res,201,{items:adminAnnouncements(db)});}
 const announcementMatch=p.match(/^\/api\/admin\/announcements\/([a-zA-Z0-9-]{1,80})$/);
@@ -169,4 +172,4 @@ let name=p==='/'||productPage||accountPage?'index.html':adminPage?'admin.html':s
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('ThreeDee hazır. Port:',server.address().port,'Depolama:',remote?'Supabase':'yerel','Admin:',adminEnabled?'aktif':'kapalı'));
 
 // One read-only diagnostic on boot; payment flows are unchanged.
-if(shopierReady())void shopierConnection().then(r=>console.log('[Shopier] bağlantı:',r.reason));
+if(shopierReady())void shopierAccess().then(r=>console.log('[Shopier] ürün:',r.products,'sipariş:',r.orders)).catch(()=>console.log('[Shopier] tanı başarısız'));
