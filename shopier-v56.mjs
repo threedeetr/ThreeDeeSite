@@ -14,6 +14,7 @@ export function createShopierClient({token=process.env.SHOPIER_PAT,fetchImpl=glo
  }
  return Object.freeze({
   listProducts:()=>request('GET','/products'),
+  probeProducts:()=>request('GET','/products?limit=1&page=1'),
   getProduct:value=>request('GET','/products/'+id(value)),
   createProduct:payload=>request('POST','/products',payload),
   updateProduct:(value,payload)=>request('PUT','/products/'+id(value),payload),
@@ -24,4 +25,11 @@ export function createShopierClient({token=process.env.SHOPIER_PAT,fetchImpl=glo
 // Existing manually linked products must be checked before creating duplicates.
 export function cataloguePreview(products,usage={}){
  return products.map(p=>({localId:p.id,name:p.name,shopierId:shopierProductId(p.shopUrl),price:p.price,remaining:p.stockTotal==null?null:Math.max(0,p.stockTotal-(usage[p.id]||0)),action:!p.active||p.stock==='preview'||!Number.isFinite(p.price)||p.price<=0?'skip':shopierProductId(p.shopUrl)?'verify-existing':p.shopUrl?'manual-match':'needs-match'}));
+}
+
+// Read-only health check. Never return tokens or Shopier response bodies.
+export async function shopierConnection({env=process.env,fetchImpl=globalThis.fetch}={}){
+ if(!shopierReady(env))return {configured:false,connected:false,reason:'not_configured'};
+ try{const client=createShopierClient({token:env.SHOPIER_PAT,fetchImpl});const products=await client.probeProducts();if(!Array.isArray(products))return {configured:true,connected:false,reason:'unexpected_response'};return {configured:true,connected:true,reason:'ok'};}
+ catch(e){return {configured:true,connected:false,reason:e.status===401?'unauthorized':e.status===403?'forbidden':e.status===429?'rate_limited':'unavailable'};}
 }
