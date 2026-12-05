@@ -12,17 +12,17 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
   let d={};try{d=event.data?.json()||{};}catch{}
   const thread=/^[a-f0-9-]{36}$/.test(d.thread||'')?d.thread:null;
-  const tag=d.test?'td-test':thread?'td-message-'+thread:'td-message';
-  event.waitUntil(self.registration.showNotification(d.test?'ThreeDee Admin':'ThreeDee • Yeni mesaj',{
-    body:d.test?'Test bildirimi — bildirim sistemin bağlı.':'Bir müşteri sana mesaj gönderdi. Sohbeti açmak için dokun.',
-    icon:'/images/admin-192.png',badge:'/images/admin-badge.png',tag,renotify:true,data:{thread,test:!!d.test}
+  const events={order_created:['Yeni sipariş','Yeni sipariş talebi geldi.','orders'],receipt:['Yeni dekont','Banka hareketini kontrol etmek için dokun.','orders'],request:['İptal / iade talebi','Yeni müşteri talebi var.','orders'],low_stock:['Stok uyarısı','Bir ürünün stoku azaldı veya tükendi.','products']};const event=Object.hasOwn(events,d.kind)?events[d.kind]:null;const tag=d.test?'td-test':event?'td-'+d.kind:thread?'td-message-'+thread:'td-message';
+  event.waitUntil(self.registration.showNotification(d.test?'ThreeDee Admin':event?'ThreeDee • '+event[0]:'ThreeDee • Yeni mesaj',{
+    body:d.test?'Test bildirimi — bildirim sistemin bağlı.':event?event[1]:'Bir müşteri sana mesaj gönderdi. Sohbeti açmak için dokun.',
+    icon:'/images/admin-192.png',badge:'/images/admin-badge.png',tag,renotify:true,data:{thread,test:!!d.test,section:event?.[2]}
   }));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   const thread=event.notification.data?.thread;
   const target=new URL(adminPath,self.location.origin);
-  if(/^[a-f0-9-]{36}$/.test(thread||''))target.searchParams.set('thread',thread);
+  if(/^[a-f0-9-]{36}$/.test(thread||''))target.searchParams.set('thread',thread);const section=event.notification.data?.section;if(['orders','products'].includes(section))target.searchParams.set('section',section);
   event.waitUntil((async()=>{
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
     for(const client of windows){const url=new URL(client.url);if(url.origin===target.origin&&isAdminPage(url.pathname)){try{const navigated=await client.navigate(target.href);if(navigated){await navigated.focus();return;}}catch{}}}
