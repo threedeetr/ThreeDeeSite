@@ -17,3 +17,9 @@ body>footer.store-footer-v39>.footer-brand-v39 p{margin:0;line-height:1.35}
  body>footer.store-footer-v39>.footer-brand-v39 .brand{max-width:100%;font-size:19px}
  body>footer.store-footer-v39>.footer-brand-v39 .brand-logo{flex-shrink:0;width:28px;height:28px}
 }
+
+/* V69 / TD-01: reserve the fixed navigation and custom-order touch targets.
+   The storefront panel alone moves; legal pages and explicit dialog settings retain their layout. */
+body:has(> #supportToggle) > .cookie-choice{--td-cookie-bottom:calc(112px + env(safe-area-inset-bottom,0px));bottom:var(--td-cookie-bottom);max-height:max(0px,calc(100dvh - var(--td-cookie-bottom) - 16px - env(safe-area-inset-top,0px)));overscroll-behavior:contain;overflow-wrap:anywhere;}
+@media(max-width:850px){body:has(> #supportToggle) > .cookie-choice{--td-cookie-bottom:calc(var(--mobile-nav-h,65px) + 80px + env(safe-area-inset-bottom,0px));right:10px;width:calc(100% - 20px);}}
+@media(max-height:480px) and (max-width:850px){body:has(> #supportToggle) > .cookie-choice{--td-cookie-bottom:calc(var(--mobile-nav-h,52px) + 72px + env(safe-area-inset-bottom,0px));padding:12px;}}
