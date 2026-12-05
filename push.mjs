@@ -1,5 +1,5 @@
 import webpush from 'web-push';
-import { ECDH } from 'node:crypto';
+import { ECDH, randomUUID } from 'node:crypto';
 
 // Admin-only subscriptions; never send requests to arbitrary URLs.
 function endpoint(value) {
@@ -24,7 +24,7 @@ export async function createPush({load,save,json,body,fail,auth,transport=webpus
     await save(data);
   }
   if (!data.keys?.publicKey || !data.keys?.privateKey || !Array.isArray(data.devices)) throw Error('Bildirim kaydı geçersiz; anahtarları silmeden onar.');
-  const subject=process.env.PUSH_SUBJECT || process.env.RENDER_EXTERNAL_URL || 'https://shopier.com/threedee';
+  const subject=process.env.PUSH_SUBJECT || process.env.RENDER_EXTERNAL_URL || 'https://threedee.site';
   const vapidDetails={subject,publicKey:data.keys.publicKey,privateKey:data.keys.privateKey};
   let queue=Promise.resolve();
   function update(fn) {
@@ -72,5 +72,6 @@ export async function createPush({load,save,json,body,fail,auth,transport=webpus
     const payload={title:'ThreeDee • Yeni mesaj',body:'Bir müşteri sana mesaj gönderdi. Sohbeti açmak için dokun.',thread:msg.uid,messageId:msg.id};
     await Promise.allSettled(data.devices.map(d=>deliver(d,payload)));
   }
-  return {handle,notifyMessage};
+  async function notifyEvent(kind){if(!['order_created','receipt','request','low_stock'].includes(kind))return;await Promise.allSettled(data.devices.map(d=>deliver(d,{kind,eventId:randomUUID()})));}
+  return {handle,notifyMessage,notifyEvent};
 }
