@@ -1,0 +1,12 @@
+/* TD-01: constrain the flex/grid intrinsic width, not the document overflow. */
+.collection,.collection .filters,.collection .section-heading,.collection .v63-results,.collection .sort-row,.collection .products{min-width:0;max-width:100%}
+.collection .filters>*{min-width:0;max-width:100%}.collection #categories{min-width:0;max-width:100%;flex-shrink:1}.collection .search input{min-width:0;max-width:100%}
+@media(max-width:850px){.collection .filters{width:100%;align-items:stretch}.collection #categories{width:100%;flex:0 1 auto;overflow-x:auto;overflow-y:hidden}.collection #categories .pill{flex:0 0 auto}.collection .filters>.search{flex:0 1 auto;width:100%;max-width:100%}.collection .sort-row{flex-wrap:wrap}.collection .sort-row select{min-width:0;max-width:100%}}
+/* TD-03: the server and enhanced product share the same gallery slot and grid. */
+.td-product-page .seo-product .v68-gallery-slot{min-height:356px;display:grid;align-content:start;justify-items:center;grid-template-columns:minmax(0,1fr)}
+.td-product-page .seo-product .v68-gallery-slot>.v50-photo-frame{height:340px;max-width:100%;width:100%;box-shadow:none;overflow:visible;border-radius:0}
+.td-product-page .seo-product .v68-gallery-slot>.v50-photo-frame>img{max-height:340px!important;width:auto!important;height:auto!important;max-width:100%!important;object-fit:contain;border-radius:14px;box-shadow:3px 4px 0 #0008,0 7px 13px #0005!important}
+.td-product-page .seo-product .v68-thumb-slot{min-height:54px;width:100%;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.td-product-page .seo-product .v68-copy{min-width:0;min-height:330px;overflow-wrap:anywhere}
+.td-product-page .seo-product .v68-back{display:inline-flex;min-height:36px;align-items:center}
+@media(max-width:850px){.td-product-page .seo-product .v68-gallery-slot{min-height:calc(clamp(180px,62vw,270px) + 16px)}.td-product-page .seo-product .v68-gallery-slot>.v50-photo-frame{height:clamp(180px,62vw,270px)}.td-product-page .seo-product .v68-gallery-slot>.v50-photo-frame>img{max-height:clamp(180px,62vw,270px)!important}.td-product-page .seo-product .v68-copy{min-height:280px}}

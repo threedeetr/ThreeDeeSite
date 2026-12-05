@@ -1,0 +1,12 @@
+/* TD-02: the outer grid must not size itself from the report plot. */
+.admin-main,#dashboard,.admin-content,#analyticsPanel,#salesReportV65,#salesBodyV65{min-width:0;max-width:100%;box-sizing:border-box}
+#analyticsPanel,#salesReportV65,#salesBodyV65{width:100%}
+#salesReportV65,#salesBodyV65{display:grid;grid-template-columns:minmax(0,1fr)}
+#salesReportV65>* ,#salesBodyV65>* ,.v65-report-head>* ,.v65-range>*{min-width:0;max-width:100%}
+.v65-trend,.v65-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.v65-plot{width:max-content;min-width:100%}.v65-bar-group{flex:0 0 33px}
+.v65-details{min-width:0;max-width:100%;box-sizing:border-box}
+.v65-range input,.v65-range select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#analyticsContent{min-width:0;max-width:100%}.admin-content .community-head{min-width:0;flex-wrap:wrap}
+@media(max-width:900px){#dashboard{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#salesExportV65{width:100%;min-height:44px}.v65-report-head>div{width:100%}.v65-range #salesDatesV65{min-width:0;max-width:100%}}
