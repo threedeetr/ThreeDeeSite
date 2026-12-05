@@ -23,7 +23,7 @@ test('payment validation and server-side cart totals',()=>{assert.equal(validIba
 async function fixture(now=()=>Date.now(),hooks={}){
  let data={users:[],sessions:[],messages:[]};const db=catalog(),queue=makeSerial(),files={put:async f=>({id:randomUUID(),type:f.type,name:'test.pdf'}),remove:async()=>{},send:async(res)=>{res.status=200;res.body={file:true};}};
  const handler=await createSupport({load:async()=>structuredClone(data),save:async d=>{data=structuredClone(d)},json:(res,status,body,headers)=>Object.assign(res,{status,body,headers}),body:async req=>req.body,fail,auth:req=>req.admin===true,secure:()=>false,files,products:()=>db.products,quoteCart:(b,u)=>quoteCart(db,b,fail,u),orderLegal:()=>({}),membershipAcceptance:()=>({}),serialize:queue,now,...hooks});
- const call=async(path,method='GET',body={},cookie='',admin=false)=>{const res={};try{await handler({headers:{cookie},socket:{remoteAddress:'test'},body,admin,url:path},res,path,method);return res;}catch(e){return {status:e.status||500,body:{error:e.message}};}};
+ const call=async(path,method='GET',body={},cookie='',admin=false)=>{const res={};try{await handler({headers:{cookie},socket:{remoteAddress:'test'},body,admin,url:path},res,new URL(path,'http://localhost').pathname,method);return res;}catch(e){return {status:e.status||500,body:{error:e.message}};}};
  const reg=async email=>{const r=await call('/api/support/register','POST',{name:'Test',email,password:'test-password-long'});assert.equal(r.status,201);return {id:r.body.user.id,cookie:r.headers['Set-Cookie'].split(';')[0]};};
  const a=await reg('a@example.invalid'),b=await reg('b@example.invalid');return {a,b,call,handler,db,queue};
 }
