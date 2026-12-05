@@ -1,3 +1,4 @@
+import {shippingChanged} from './public/shipping-v66.js';
 import {randomUUID} from 'node:crypto';
 export const LOW_STOCK=3;
 export function lowStockRows(products,usage){return products.filter(p=>p.active&&['available','soldout'].includes(p.stock)&&Number.isInteger(p.stockTotal)).map(p=>({id:p.id,name:p.name,remaining:Math.max(0,p.stockTotal-(usage[p.id]||0))})).filter(p=>p.remaining<=LOW_STOCK).sort((a,b)=>a.remaining-b.remaining);}
@@ -8,6 +9,6 @@ if(o.status!==p.status){const statuses={preparing:['Hazırlanıyor','hazırlanı
 if(o.request?.state==='open'&&p.request?.state!=='open')emit('request','Talebin alındı',ref+'için iptal/iade talebin incelemeye alındı.',true);
 if(['resolved','rejected'].includes(o.request?.state)&&p.request?.state==='open')emit('request_result','Talebin sonuçlandı',ref+'için talebinin sonucu kaydedildi. Detayları kontrol et.',false,true);
 for(const r of o.refunds||[])if(!(p.refunds||[]).some(x=>x.id===r.id))emit('refund','Banka iadesi kaydedildi',ref+'için '+(r.amount/100).toFixed(2).replace('.',',')+' TL banka iadesi kaydedildi. Sipariş detayını kontrol et.',false,true);
-if(o.status==='shipped'&&p.status==='shipped'&&o.tracking!==p.tracking)emit('tracking','Kargo takibi güncellendi',ref+'için kargo bilgileri güncellendi.',false,true);
+if(['shipped','delivered'].includes(o.status)&&o.status===p.status&&shippingChanged(p,o))emit('tracking','Kargo takibi güncellendi',ref+'için kargo bilgileri güncellendi.',false,true);
 }return events;}
 export function persistOrderNotices(data,events,now=Date.now()){for(const e of events){const u=data.users.find(x=>x.id===e.uid&&!x.blocked);if(!u)continue;const current=(u.orderNoticesV61||[]).filter(n=>Date.parse(n.at)>now-180*86400000);u.orderNoticesV61=[{id:randomUUID(),title:e.title,message:e.message,kind:'order',at:new Date(now).toISOString()},...current].slice(0,100);}}
