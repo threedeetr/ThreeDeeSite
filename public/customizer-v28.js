@@ -401,8 +401,8 @@ async function bootstrapAdminEdit() {
     const result=await response.json();if(!response.ok)throw Error(result.error||'Tasarım açılamadı.');
     const item=result.item;
     item.palette=item.adminPalette||item.palette;item.sourceImage=item.adminImage||item.sourceImage;
-    document.querySelector('.back').href=result.adminPath;
-    document.querySelector('.studio-brand').href=result.adminPath;
+    document.querySelector('.back').href=result.adminPath+'?section=custom-designs';
+    document.querySelector('.studio-brand').href=result.adminPath+'?section=custom-designs';
     if (!item?.id || !(item.sourceImage || item.processedImage)) return;
     state.adminEdit = item;
     if (Array.isArray(item.palette) && item.palette.length) {
